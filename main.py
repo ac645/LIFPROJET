@@ -1,5 +1,6 @@
 from enum import Enum
 import pprint
+import pygame
 
 
 class GameOfLifeState(Enum):
@@ -24,20 +25,6 @@ class Cell:
         self.neighbour_nb = 0
         self.state = GameOfLifeState.DEAD
 
-    def update(self, neighbourhood):
-        alive_neighbours = 0
-        for neighbour in neighbourhood.values():
-            if neighbour is not None and neighbour.state == GameOfLifeState.ALIVE:
-                alive_neighbours += 1
-
-        self.neighbour_nb = alive_neighbours
-
-        if self.neighbour_nb == 3:
-            self.state = GameOfLifeState.ALIVE
-        elif self.neighbour_nb < 2 or self.neighbour_nb >= 4:
-            self.state = GameOfLifeState.DEAD
-
-
 class Grid:
     def __init__(self, width, height):
         self.width = width
@@ -48,61 +35,98 @@ class Grid:
         buf = ""
         for column in self.grid:
             for cell in column:
-                buf += str(cell.state)
+                buf += str(cell.state.name).ljust(6)
             buf += "\n"
-
         return buf
 
-    def get_neighbourhood(self, x, y):
-        neighbourhood = {}
-        for d in Direction:
-            neighbourhood[d] = None
+    def count_neighbours(self, x, y):
+        neighbourhood = [(-1, -1), (-1, 0), (-1, 1),(0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
+        count = 0
+        for dx, dy in neighbourhood:
+            nx, ny = x + dx, y + dy
+            if 0 <= nx < len(self.grid) and 0 <= ny < len(self.grid[0]) and self.grid[nx][ny].state == GameOfLifeState.ALIVE:
+                count += 1
+        return count
+    
+    def update_grid(self):
+        new_grid = [[Cell(i, j) for j in range(len(self.grid[0]))] for i in range(len(self.grid))]
+        for i in range(len(self.grid)):
+            for j in range(len(self.grid[0])):
+                neighbours = self.count_neighbours(i, j)
+                if self.grid[i][j].state == GameOfLifeState.ALIVE:
+                    if neighbours < 2 or neighbours > 3:
+                        new_grid[i][j].state = GameOfLifeState.DEAD
+                    else:
+                        new_grid[i][j].state = GameOfLifeState.ALIVE
+                else:
+                    if neighbours == 3:
+                        new_grid[i][j].state = GameOfLifeState.ALIVE
+                    else:
+                        new_grid[i][j].state = GameOfLifeState.DEAD
+        self.grid = new_grid
 
-        position = y * self.width + x
-        too_north = position - self.width < 0
-        too_south = position + self.width >= self.width * self.height
-        too_west = position % self.width == 0
-        too_east = position % self.width == self.width - 1
+class GameOfLife:
+    def __init__(self, width, height, cell_size=20, fps=10):
+        pygame.init()
 
-        if not too_north and not too_west:
-            neighbourhood[Direction.NW] = self.grid[y - 1][x - 1]
-        if not too_north and not too_east:
-            neighbourhood[Direction.NE] = self.grid[y - 1][x + 1]
-        if not too_south and not too_west:
-            neighbourhood[Direction.SW] = self.grid[y + 1][x - 1]
-        if not too_south and not too_east:
-            neighbourhood[Direction.SE] = self.grid[y + 1][x + 1]
-        if not too_north:
-            neighbourhood[Direction.N] = self.grid[y - 1][x]
-        if not too_south:
-            neighbourhood[Direction.S] = self.grid[y + 1][x]
-        if not too_west:
-            neighbourhood[Direction.W] = self.grid[y][x - 1]
-        if not too_east:
-            neighbourhood[Direction.E] = self.grid[y][x + 1]
+        # Game configurations
+        self.cell_size = cell_size
+        self.width = width
+        self.height = height
+        self.fps = fps
 
-        return neighbourhood
+        # Screen size based on grid size
+        self.screen_width = self.cell_size * self.width
+        self.screen_height = self.cell_size * self.height
 
-    def update(self):
-        for column in self.grid:
-            for cell in column:
-                ns = self.get_neighbourhood(cell.x, cell.y)
-                cell.update(ns)
+        # Create the game grid
+        self.grid = Grid(self.width, self.height)
 
-# class Rules:
+        # Set up the pygame screen
+        self.screen = pygame.display.set_mode((self.screen_width, self.screen_height))
+        pygame.display.set_caption("Cell Game")
 
-#     coord : (10, 10)
-#     def kill(x, y):
-#         return
+        # Clock to manage FPS
+        self.clock = pygame.time.Clock()
 
-#     def step(self, neighbors: Mapping[Direction, Cell]):
-#         counter = 0
-#         for n in neighbors:
-#             if n.in_live():
-#                 counter += 1
+    def run(self):
+        running = True
+        while running:
+            # Handle events (close window or quit)
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    running = False
 
-#         self.kill
+            # Update the grid
+            self.grid.update_grid()
+
+            # Fill the background with white
+            self.screen.fill((255, 255, 255))
+
+            # Draw the grid
+            for y in range(self.height):
+                for x in range(self.width):
+                    cell = self.grid.grid[y][x]
+                    if cell.state == GameOfLifeState.ALIVE:
+                        color = (0, 255, 0)
+                    else:
+                        color = (255, 255, 255)
+                    pygame.draw.rect(self.screen, color, (x * self.cell_size, y * self.cell_size, self.cell_size, self.cell_size))
+                    pygame.draw.rect(self.screen, (0, 0, 0), (x * self.cell_size, y * self.cell_size, self.cell_size, self.cell_size), 1)
+
+            # Update the display
+            pygame.display.flip()
+
+            # Wait for the next frame (based on FPS)
+            self.clock.tick(self.fps)
+
+        pygame.quit()
+
 
 if __name__ == "__main__":
-    g = Grid(10, 5)
-    g.update()
+    game = GameOfLife(width=10, height=5)
+    #example
+    game.grid.grid[2][3].state = GameOfLifeState.ALIVE
+    game.grid.grid[2][4].state = GameOfLifeState.ALIVE
+    game.grid.grid[2][5].state = GameOfLifeState.ALIVE
+    game.run()
