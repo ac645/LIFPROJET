@@ -11,4 +11,3 @@ Par exemple :
 - Une cellule saine peut se diviser si elle a suffisamment de ressources.
 - Une cellule tumorale peut proliférer rapidement et émettre des signaux pour perturber l’environnement.
 - Une cellule immunitaire peut détecter et attaquer des cellules anormales.
-
