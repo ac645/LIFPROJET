@@ -21,6 +21,7 @@ class Direction(Enum):
 class Cell:
     def __init__(self, x, y):
         self.x, self.y = x, y
+
         self.neighbour_nb = 0
         self.state = GameOfLifeState.DEAD
 
@@ -34,7 +35,7 @@ class Grid:
         buf = ""
         for column in self.grid:
             for cell in column:
-                buf += str(cell.state.name).ljust(6)
+                buf += str(cell.state)
             buf += "\n"
         return buf
 
@@ -65,7 +66,7 @@ class Grid:
         self.grid = new_grid
 
 class GameOfLife:
-    def __init__(self, width, height, cell_size=20, fps=10):
+    def __init__(self, width, height, cell_size=20, fps=5):
         pygame.init()
 
         # Game configurations
@@ -73,9 +74,10 @@ class GameOfLife:
         self.width = width
         self.height = height
         self.fps = fps
+        self.paused = False
 
         # Screen size based on grid size
-        self.screen_width = self.cell_size * self.width
+        self.screen_width = self.cell_size * self.width + 300
         self.screen_height = self.cell_size * self.height
 
         # Create the game grid
@@ -88,6 +90,30 @@ class GameOfLife:
         # Clock to manage FPS
         self.clock = pygame.time.Clock()
 
+        self.button_x = self.screen_width - 130
+        self.button_y = 50
+        self.button_width = 100
+        self.button_height = 50
+
+    def draw_button(self):
+        if self.paused:
+            button_color = (0, 255, 0)
+        else:
+            button_color = (255, 0, 0)
+        pygame.draw.rect(self.screen, button_color, (self.button_x, self.button_y, self.button_width, self.button_height))
+        font = pygame.font.Font(None, 36)
+        if self.paused:
+            text = font.render("Play", True, (255,255,255))
+        else:
+            text = font.render("Pause", True, (255, 255, 255))
+        text_rect = text.get_rect(center=(self.button_x + self.button_width // 2, self.button_y + self.button_height // 2))
+        self.screen.blit(text, text_rect)
+
+    def button_clicked(self, mouse_pos):
+        x, y = mouse_pos
+        return (self.button_x <= x <= self.button_x + self.button_width and self.button_y <= y <= self.button_y + self.button_height)
+
+
     def run(self):
         running = True
         while running:
@@ -97,6 +123,9 @@ class GameOfLife:
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     running = False
+                if event.type == pygame.MOUSEBUTTONDOWN:
+                    if self.button_clicked(event.pos):
+                        self.paused = not self.paused
                 mouse_buttons = pygame.mouse.get_pressed(num_buttons=3)
                 # Left Click puts down alive cell
                 if mouse_buttons[0]: 
@@ -104,13 +133,10 @@ class GameOfLife:
                 # Right Click kills cell
                 if mouse_buttons[2]:
                     self.grid.grid[current_hovered_cell[1]][current_hovered_cell[0]].state = GameOfLifeState.DEAD
-
                     
-
-                
-
-            # Update the grid
-            self.grid.update_grid()
+            if not self.paused:
+                # Update the grid
+                self.grid.update_grid()
 
             # Fill the background with white
             self.screen.fill((255, 255, 255))
@@ -131,7 +157,8 @@ class GameOfLife:
                             color = (255, 255, 255)
                     pygame.draw.rect(self.screen, color, (x * self.cell_size, y * self.cell_size, self.cell_size, self.cell_size))
                     pygame.draw.rect(self.screen, (0, 0, 0), (x * self.cell_size, y * self.cell_size, self.cell_size, self.cell_size), 1)
-    
+
+            self.draw_button()
             # Update the display
             pygame.display.flip()
 
@@ -142,7 +169,7 @@ class GameOfLife:
 
 
 if __name__ == "__main__":
-    game = GameOfLife(width=10, height=5)
+    game = GameOfLife(width=20, height=10)
     #example
     game.grid.grid[2][3].state = GameOfLifeState.ALIVE
     game.grid.grid[2][4].state = GameOfLifeState.ALIVE
