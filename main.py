@@ -21,7 +21,6 @@ class Direction(Enum):
 class Cell:
     def __init__(self, x, y):
         self.x, self.y = x, y
-
         self.neighbour_nb = 0
         self.state = GameOfLifeState.DEAD
 
@@ -92,10 +91,18 @@ class GameOfLife:
     def run(self):
         running = True
         while running:
+            mouse_pos = pygame.mouse.get_pos()
+            current_hovered_cell = (mouse_pos[0] // self.cell_size, mouse_pos[1] // self.cell_size)
             # Handle events (close window or quit)
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     running = False
+                mouse_buttons = pygame.mouse.get_pressed(num_buttons=3)
+                # Left Click
+                if mouse_buttons[0]: 
+                    print(current_hovered_cell)
+
+                
 
             # Update the grid
             self.grid.update_grid()
@@ -108,12 +115,18 @@ class GameOfLife:
                 for x in range(self.width):
                     cell = self.grid.grid[y][x]
                     if cell.state == GameOfLifeState.ALIVE:
-                        color = (0, 255, 0)
+                        if (x , y) == current_hovered_cell:
+                            color = (0, 150, 0)
+                        else: 
+                            color = (0, 255, 0)
                     else:
-                        color = (255, 255, 255)
+                        if (x, y) == current_hovered_cell:
+                            color = (200, 200, 200)
+                        else:
+                            color = (255, 255, 255)
                     pygame.draw.rect(self.screen, color, (x * self.cell_size, y * self.cell_size, self.cell_size, self.cell_size))
                     pygame.draw.rect(self.screen, (0, 0, 0), (x * self.cell_size, y * self.cell_size, self.cell_size, self.cell_size), 1)
-
+    
             # Update the display
             pygame.display.flip()
 
