@@ -98,9 +98,14 @@ class GameOfLife:
                 if event.type == pygame.QUIT:
                     running = False
                 mouse_buttons = pygame.mouse.get_pressed(num_buttons=3)
-                # Left Click
+                # Left Click puts down alive cell
                 if mouse_buttons[0]: 
-                    print(current_hovered_cell)
+                    self.grid.grid[current_hovered_cell[1]][current_hovered_cell[0]].state = GameOfLifeState.ALIVE
+                # Right Click kills cell
+                if mouse_buttons[2]:
+                    self.grid.grid[current_hovered_cell[1]][current_hovered_cell[0]].state = GameOfLifeState.DEAD
+
+                    
 
                 
 
