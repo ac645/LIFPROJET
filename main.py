@@ -1,3 +1,5 @@
+import csv
+import dataclasses
 from enum import Enum, IntEnum
 import json
 import pprint
@@ -29,12 +31,48 @@ class Cell:
         self.state = GameOfLifeState.DEAD
 
 
-class DataManager:
-    def read(self, filename):
+@dataclasses.dataclass
+class Statistics:
+    alive_quantity: int = 0
+    dead_quantity: int = 0
+
+class StatisticsManager:
+    def __init__(self):
+        self.cycle = 0
+
+    def compute(self, grid):
+        stats = Statistics()
+        for y in range(len(grid)):
+            for x in range(len(grid[0])):
+                match grid[y][x].state:
+                    case GameOfLifeState.ALIVE:
+                        stats.alive_quantity += 1
+                    case GameOfLifeState.DEAD:
+                        stats.dead_quantity += 1
+
+        return stats
+
+    def serialize(self, filename, grid):
+        # Reset cycle counter.
+        self.cycle = 0
+
+        with open(filename, "w", newline="") as f:
+            fieldnames = [field for field in dataclasses.asdict(Statistics()).keys()]
+            writer = csv.DictWriter(f, fieldnames=fieldnames + ["cycle"])
+
+            writer.writeheader()
+            for iteration in grid.history:
+                self.cycle += 1
+
+                stats_dct = dataclasses.asdict(self.compute(iteration))
+                writer.writerow(stats_dct | {"cycle": self.cycle})
+
+class SaveManager:
+    def deserialize(self, filename):
         with open(filename) as f:
             return json.loads(f.read())
 
-    def export(self, filename, grid):
+    def serialize(self, filename, grid):
         dct = {}
 
         dct["width"] = grid.width
@@ -48,6 +86,7 @@ class DataManager:
         with open(filename, "w") as f:
             f.write(json.dumps(dct))
 
+
 class Grid:
     def __init__(self, width, height, record_history=False):
         self.width = width
@@ -56,7 +95,8 @@ class Grid:
 
         self.history = []
         self.record_history = record_history
-        self.data_manager = DataManager()
+        self.save = SaveManager()
+        self.stats = StatisticsManager()
 
     def __repr__(self):
         buf = ""
@@ -168,5 +208,7 @@ if __name__ == "__main__":
     game.grid.record_on()
     game.run()
 
-    # game.grid.data_manager.export("test.json", game.grid)
-    # print(game.grid.data_manager.read("test.json"))
+    game.grid.stats.serialize("test.csv", game.grid)
+
+    # game.grid.save.export("test.json", game.grid)
+    # print(game.grid.save.read("test.json"))
