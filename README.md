@@ -11,3 +11,12 @@ Par exemple :
 - Une cellule saine peut se diviser si elle a suffisamment de ressources.
 - Une cellule tumorale peut proliférer rapidement et émettre des signaux pour perturber l’environnement.
 - Une cellule immunitaire peut détecter et attaquer des cellules anormales.
+
+## Cahiers des charges
+
+- Nouvelles règles
+- Nouveaux boutons sur la droite (Avancer d'une étape, Choix des règles, Reset, Record, Random)
+- Couleurs des cellules en fonction des règles
+- Environnement
+- Exporter image avec Dash
+- Paramétrer la vitesse d'évolution de la grille
