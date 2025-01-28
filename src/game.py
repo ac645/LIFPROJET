@@ -85,11 +85,13 @@ class Game:
 
                 # Left Click puts down alive cell
                 if mouse_buttons[0]:
-                    self.grid.grid[current_hovered_cell[1]][current_hovered_cell[0]].state = GameOfLifeState.ALIVE
+                    if (current_hovered_cell[0] < self.width and current_hovered_cell[1] < self.height):
+                        self.grid.grid[current_hovered_cell[1]][current_hovered_cell[0]].state = GameOfLifeState.ALIVE
 
                 # Right Click kills cell
                 if mouse_buttons[2]:
-                    self.grid.grid[current_hovered_cell[1]][current_hovered_cell[0]].state = GameOfLifeState.DEAD
+                    if (current_hovered_cell[0] < self.width and current_hovered_cell[1] < self.height):
+                        self.grid.grid[current_hovered_cell[1]][current_hovered_cell[0]].state = GameOfLifeState.DEAD
 
             if not self.paused:
                 # Update the grid
