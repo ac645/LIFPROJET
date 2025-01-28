@@ -4,7 +4,6 @@ from .grid import Grid, GameOfLifeState
 
 import pygame
 
-
 class Direction(Enum):
     N = 1
     S = 2
@@ -80,6 +79,10 @@ class Game:
                 if event.type == pygame.MOUSEBUTTONDOWN:
                     if self.button_clicked(event.pos):
                         self.paused = not self.paused
+                        if self.paused:
+                            self.fps = 60
+                        else:
+                            self.fps = 5
 
                 mouse_buttons = pygame.mouse.get_pressed(num_buttons=3)
 
