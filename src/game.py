@@ -1,130 +1,121 @@
-from enum import Enum
-
-from .grid import Grid, GameOfLifeState
 
 import pygame
-
-class Direction(Enum):
-    N = 1
-    S = 2
-    W = 3
-    E = 4
-    NW = 5
-    NE = 6
-    SW = 7
-    SE = 8
-
+import pygame_widgets
+from pygame_widgets.button import Button
+from .states import GameOfLifeState
 
 class Game:
-    def __init__(self, width, height, cell_size=20, fps=5):
-        pygame.init()
-
-        # Game configurations
+    def __init__(self, grid, cell_size=20, fps=10):
+        self.grid = grid
         self.cell_size = cell_size
-        self.width = width
-        self.height = height
         self.fps = fps
-        self.paused = False
-
-        # Screen size based on grid size
-        self.screen_width = self.cell_size * self.width + 300
-        self.screen_height = self.cell_size * self.height
-
-        # Create the game grid
-        self.grid = Grid(self.width, self.height)
-
-        # Set up the pygame screen
-        self.screen = pygame.display.set_mode((self.screen_width, self.screen_height))
+        
+        # Pygame initialization
+        pygame.init()
+        screen_width = grid.width * cell_size + 300
+        screen_height = grid.height * cell_size
+        self.screen = pygame.display.set_mode((screen_width, screen_height))
         pygame.display.set_caption("Cell Game")
-
-        # Clock to manage FPS
+        
+        self.buttons = self.create_all_buttons()
         self.clock = pygame.time.Clock()
+        self.running = True
 
-        self.button_x = self.screen_width - 130
-        self.button_y = 50
-        self.button_width = 100
-        self.button_height = 50
+    def create_all_buttons(self):
+        x_pos = self.grid.width * self.cell_size + 20
+        return {
+            'pause': Button(self.screen, x_pos, 50, 260, 60, text="Pause"),
+            'step': Button(self.screen, x_pos, 120, 260, 60, text="Step"),
+            'reset': Button(self.screen, x_pos, 190, 260, 60, text="Reset"),
+            'record': Button(self.screen, x_pos, 260, 260, 60, text="Record")
+        }
 
-    def draw_button(self):
-        button_color = (0, 255, 0) if self.paused else (255, 0, 0)
+    def handle_events(self, events):
+        for event in events:
+            if event.type == pygame.QUIT:
+                self.running = False
+            
+            # Management of mouse interactions
+            if event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEMOTION):
+                mouse_pos = pygame.mouse.get_pos()
+                grid_x = mouse_pos[0] // self.cell_size
+                grid_y = mouse_pos[1] // self.cell_size
 
-        pygame.draw.rect(self.screen, button_color, (self.button_x, self.button_y, self.button_width, self.button_height))
-        font = pygame.font.Font(None, 36)
+                if 0 <= grid_x < self.grid.width and 0 <= grid_y < self.grid.height:
+                    self.handle_grid_interaction()
+                
+                if event.type == pygame.MOUSEBUTTONDOWN:
+                    self.handle_button_clicks(mouse_pos)
 
-        text_label = "Play" if self.paused else "Pause"
-        text = font.render(text_label, True, (255,255,255))
+    def handle_grid_interaction(self):
+        mouse_buttons = pygame.mouse.get_pressed()
+        if mouse_buttons[0] or mouse_buttons[2]:  # Left or right click
+            mouse_pos = pygame.mouse.get_pos()
+            x = mouse_pos[0] // self.cell_size
+            y = mouse_pos[1] // self.cell_size
+            
+            if 0 <= x < self.grid.width and 0 <= y < self.grid.height:
+                # Left Click puts down alive cell and Right Click kills cell
+                new_state = GameOfLifeState.ALIVE if mouse_buttons[0] else GameOfLifeState.DEAD
+                self.grid.grid[y][x].state = new_state
 
-        center = (self.button_x + self.button_width // 2,
-                  self.button_y + self.button_height // 2)
-
-        text_rect = text.get_rect(center=center)
-        self.screen.blit(text, text_rect)
-
-    def button_clicked(self, mouse_pos):
+    def handle_button_clicks(self, mouse_pos):
         x, y = mouse_pos
-        return (self.button_x <= x <= self.button_x + self.button_width
-                and self.button_y <= y <= self.button_y + self.button_height)
+        
+        if self.buttons['pause'].contains(x, y):
+            self.grid.paused = not self.grid.paused
+            self.buttons['pause'].setText("Resume" if self.grid.paused else "Pause")
+        
+        if self.buttons['step'].contains(x, y):
+            self.grid.update()
+            self.grid.paused = True
+        
+        if self.buttons['reset'].contains(x, y):
+            self.grid.reset()
+        
+        if self.buttons['record'].contains(x, y):
+            self.grid.record_history = not self.grid.record_history
+            self.buttons['record'].inactiveColour = (0, 255, 0) if self.grid.record_history else (200, 200, 200)
+
+    def update_game(self):
+        if not self.grid.paused:
+            self.grid.update()
+
+    def render_frame(self, events):
+        self.screen.fill((255, 255, 255))
+        
+        # Drawing cells
+        for y in range(self.grid.height):
+            for x in range(self.grid.width):
+                cell = self.grid.grid[y][x]
+                color = self.get_cell_color(cell, (x, y))
+                rect = (x * self.cell_size, y * self.cell_size, self.cell_size - 1, self.cell_size - 1)
+                pygame.draw.rect(self.screen, color, rect)
+        
+        # Drawing grid
+        for x in range(self.grid.width + 1):
+            pygame.draw.line(self.screen, (200, 200, 200), (x * self.cell_size, 0), (x * self.cell_size, self.grid.height * self.cell_size))
+        for y in range(self.grid.height + 1):
+            pygame.draw.line(self.screen, (200, 200, 200), (0, y * self.cell_size), (self.grid.width * self.cell_size, y * self.cell_size))
+        
+        # Interface update
+        pygame_widgets.update(events)
+        pygame.display.update()
+
+    def get_cell_color(self, cell, pos):
+        mouse_pos = pygame.mouse.get_pos()
+        hover_pos = (mouse_pos[0] // self.cell_size, mouse_pos[1] // self.cell_size)
+
+        if cell.state == GameOfLifeState.ALIVE:
+            return (0, 150, 0) if pos == hover_pos else (0, 255, 0)
+        else:
+            return (200, 200, 200) if pos == hover_pos else (255, 255, 255)
 
     def run(self):
-        running = True
-        while running:
-            mouse_pos = pygame.mouse.get_pos()
-            current_hovered_cell = (mouse_pos[0] // self.cell_size,
-                                    mouse_pos[1] // self.cell_size)
-
-            # Handle events (close window or quit)
-            for event in pygame.event.get():
-                if event.type == pygame.QUIT:
-                    running = False
-                if event.type == pygame.MOUSEBUTTONDOWN:
-                    if self.button_clicked(event.pos):
-                        self.paused = not self.paused
-                        if self.paused:
-                            self.fps = 60
-                        else:
-                            self.fps = 5
-
-                mouse_buttons = pygame.mouse.get_pressed(num_buttons=3)
-
-                # Left Click puts down alive cell
-                if mouse_buttons[0]:
-                    if (current_hovered_cell[0] < self.width and current_hovered_cell[1] < self.height):
-                        self.grid.grid[current_hovered_cell[1]][current_hovered_cell[0]].state = GameOfLifeState.ALIVE
-
-                # Right Click kills cell
-                if mouse_buttons[2]:
-                    if (current_hovered_cell[0] < self.width and current_hovered_cell[1] < self.height):
-                        self.grid.grid[current_hovered_cell[1]][current_hovered_cell[0]].state = GameOfLifeState.DEAD
-
-            if not self.paused:
-                # Update the grid
-                self.grid.update_grid()
-
-            # Fill the background with white
-            self.screen.fill((255, 255, 255))
-
-            # Draw the grid
-            for y in range(self.height):
-                for x in range(self.width):
-                    cell = self.grid.grid[y][x]
-                    if cell.state == GameOfLifeState.ALIVE:
-                        if (x , y) == current_hovered_cell:
-                            color = (0, 150, 0)
-                        else:
-                            color = (0, 255, 0)
-                    else:
-                        if (x, y) == current_hovered_cell:
-                            color = (200, 200, 200)
-                        else:
-                            color = (255, 255, 255)
-                    pygame.draw.rect(self.screen, color, (x * self.cell_size, y * self.cell_size, self.cell_size, self.cell_size))
-                    pygame.draw.rect(self.screen, (0, 0, 0), (x * self.cell_size, y * self.cell_size, self.cell_size, self.cell_size), 1)
-
-            self.draw_button()
-            # Update the display
-            pygame.display.flip()
-
-            # Wait for the next frame (based on FPS)
+        while self.running:
+            events = pygame.event.get()
+            self.handle_events(events)
+            self.update_game()
+            self.render_frame(events)
             self.clock.tick(self.fps)
-
         pygame.quit()
