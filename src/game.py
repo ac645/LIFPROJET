@@ -5,10 +5,14 @@ from pygame_widgets.button import Button
 
 
 class Game:
-    def __init__(self, grid, fps=10):
+    def __init__(self, grid, simulation_fps=20):
         self.grid = grid
         self.cell_size = 20
-        self.fps = fps
+        self.last_update_time = 0
+        self.simulation_interval = 1000 / simulation_fps  # time between updates in ms
+        self.actual_fps = 30
+        self.clock = pygame.time.Clock()
+        self.fps_text_position = (10, 40)
 
         # Pygame initialization
         pygame.init()
@@ -57,6 +61,13 @@ class Game:
                 if event.type == pygame.MOUSEBUTTONDOWN:
                     self.handle_button_clicks(mouse_pos)
 
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_UP:  # increased speed simulation
+                    self.simulation_interval = max(50, self.simulation_interval - 50)
+                elif event.key == pygame.K_DOWN:  # reduce simulation speed
+                    self.simulation_interval += 50
+
+
     def handle_grid_interaction(self):
         mouse_buttons = pygame.mouse.get_pressed()
         if mouse_buttons[0] or mouse_buttons[2]:  # Left or right click
@@ -84,13 +95,17 @@ class Game:
         elif self.buttons['record'].contains(x, y):
             self.grid.record_history = not self.grid.record_history
             self.buttons['record'].inactiveColour = (0, 255, 0) if self.grid.record_history else (200, 200, 200)
-
+    
     def update_game(self):
-        if not self.grid.paused:
+        current_time = pygame.time.get_ticks()
+        # Simulation update only if interval has elapsed
+        if not self.grid.paused and current_time - self.last_update_time >= self.simulation_interval:
             self.grid.update()
+            self.last_update_time = current_time
 
     def render_frame(self, events):
         self.screen.fill((255, 255, 255))
+        
         # Drawing cells
         for y in range(self.grid.height):
             for x in range(self.grid.width):
@@ -105,8 +120,17 @@ class Game:
         for y in range(self.grid.height + 1):
             pygame.draw.line(self.screen, (200, 200, 200), (0, y * self.cell_size), (self.grid.width * self.cell_size, y * self.cell_size))
 
-        self.draw_text('Cycle: '+str(self.grid.cycle), (self.screen_width-275, 10), (0, 0, 0))
-
+        stats = [
+            "Simulation: "+str(1000/self.simulation_interval)+" FPS",
+            "Rendering: "+str(self.clock.get_fps())+" FPS",
+            "Cycle: "+str(self.grid.cycle)
+        ]
+    
+        y_position = 400
+        for text in stats:
+            self.draw_text(text, (self.screen_width-275, y_position), (0, 0, 0))
+            y_position += 30
+            
         # Interface update
         pygame_widgets.update(events)
         pygame.display.update()
@@ -121,10 +145,12 @@ class Game:
 
     def run(self):
         while self.running:
+            dt = self.clock.tick(self.actual_fps)
             events = pygame.event.get()
             self.handle_events(events)
             self.update_game()
             self.render_frame(events)
-            self.clock.tick(self.fps)
-
+            #current_fps = self.clock.get_fps()
+            #self.draw_text("Rendering: "+str(current_fps)+" FPS", self.fps_text_position, (100, 100, 100))
         pygame.quit()
+

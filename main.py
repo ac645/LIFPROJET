@@ -9,7 +9,7 @@ if __name__ == "__main__":
     # rules = GameOfLife(survival=(3, 4, 6, 7, 8), birth=(3, 6, 7, 8)) # Day and night rules
 
     grid = Grid(40, 30, rules=rules)
-    game = Game(grid, fps=10)
+    game = Game(grid, simulation_fps=20)
 
     game.run()
     game.grid.stats.write("test.csv", game.grid)
