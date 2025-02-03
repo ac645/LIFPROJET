@@ -5,29 +5,31 @@ from pygame_widgets.button import Button
 
 
 class Game:
-    def __init__(self, grid, cell_size=20, fps=10):
+    def __init__(self, grid, fps=10):
         self.grid = grid
-        self.cell_size = cell_size
+        self.cell_size = 20
         self.fps = fps
 
         # Pygame initialization
         pygame.init()
-        screen_width = grid.width * cell_size + 300
-        screen_height = grid.height * cell_size
+
+        screen_width = grid.width * self.cell_size + 300
+        screen_height = grid.height * self.cell_size
         self.screen = pygame.display.set_mode((screen_width, screen_height))
         pygame.display.set_caption("Cell Game")
 
         self.buttons = self.create_all_buttons()
+
         self.clock = pygame.time.Clock()
         self.running = True
 
     def create_all_buttons(self):
         x_pos = self.grid.width * self.cell_size + 20
         return {
-            'pause': Button(self.screen, x_pos, 50, 260, 60, text="Pause"),
-            'step': Button(self.screen, x_pos, 120, 260, 60, text="Step"),
-            'reset': Button(self.screen, x_pos, 190, 260, 60, text="Reset"),
-            'record': Button(self.screen, x_pos, 260, 260, 60, text="Record")
+            "pause": Button(self.screen, x_pos, 50, 260, 60, text="Pause"),
+            "step": Button(self.screen, x_pos, 120, 260, 60, text="Step"),
+            "reset": Button(self.screen, x_pos, 190, 260, 60, text="Reset"),
+            "record": Button(self.screen, x_pos, 260, 260, 60, text="Record")
         }
 
     def handle_events(self, events):
@@ -55,8 +57,7 @@ class Game:
             y = mouse_pos[1] // self.cell_size
 
             if 0 <= x < self.grid.width and 0 <= y < self.grid.height:
-                # Left Click puts down alive cell and Right Click kills cell
-                new_state = GameOfLifeState.ALIVE if mouse_buttons[0] else GameOfLifeState.DEAD
+                new_state = self.grid.rules.on_left_click() if mouse_buttons[0] else self.grid.rules.on_right_click()
                 self.grid.grid[y][x].state = new_state
 
     def handle_button_clicks(self, mouse_pos):
@@ -117,4 +118,5 @@ class Game:
             self.update_game()
             self.render_frame(events)
             self.clock.tick(self.fps)
+
         pygame.quit()

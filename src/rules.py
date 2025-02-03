@@ -15,6 +15,18 @@ class GameOfLife:
     def default_cell_state(self):
         return GameOfLifeState.DEAD
 
+    @property
+    def spawn(self):
+        glider = [(1, 0), (2, 1), (0, 2), (1, 2), (2, 2)]
+
+        return [(coords, GameOfLifeState.ALIVE) for coords in glider]
+
+    def on_left_click(self):
+        return GameOfLifeState.ALIVE
+
+    def on_right_click(self):
+        return GameOfLifeState.DEAD
+
     def apply_rules(self, current_state, neighbours):
         alive_count = sum(1 for neighbour in neighbours.values() if neighbour.state == GameOfLifeState.ALIVE)
 

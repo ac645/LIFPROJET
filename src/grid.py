@@ -10,10 +10,14 @@ class Grid:
         self.width = width
         self.height = height
 
+        self.rules = rules
+
         self.grid = [[Cell(x, y, rules.default_cell_state)
                         for x in range(width)]
                            for y in range(height)]
-        self.rules = rules
+
+        for (x, y), state in rules.spawn:
+            self.grid[y][x].state = state
 
         self.paused = False
 
@@ -24,12 +28,7 @@ class Grid:
         self.stats = StatisticsManager()
 
     def __repr__(self):
-        buf = ""
-        for column in self.grid:
-            for cell in column:
-                buf += str(cell.state)
-            buf += "\n"
-        return buf
+        return "".join("\n".join(column for column in self.grid))
 
     def record_on(self):
         self.record_history = True
@@ -64,6 +63,6 @@ class Grid:
 
     def reset(self):
         was_paused = self.paused
-        self.__init__(self.width, self.height)
+        self.__init__(self.width, self.height, self.rules)
         self.paused = was_paused
         self.record_history = False

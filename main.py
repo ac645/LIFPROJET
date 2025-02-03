@@ -1,17 +1,15 @@
 from src.game import Game
 from src.grid import Grid
-from src.rules import GameOfLife, GameOfLifeState
+from src.rules import GameOfLife
 
 
 if __name__ == "__main__":
-    rules = GameOfLife(survival=[2, 3], birth=[3])
+    rules = GameOfLife(survival=(2, 3), birth=(3, ))
+    # rules = GameOfLife(survival=(2, 3), birth=(3, 6)) # High life rules
+    # rules = GameOfLife(survival=(3, 4, 6, 7, 8), birth=(3, 6, 7, 8)) # Day and night rules
+
     grid = Grid(40, 30, rules=rules)
-    game = Game(grid, cell_size=20, fps=10)
-    glider = [(1, 0), (2, 1), (0, 2), (1, 2), (2, 2)]
-    for x, y in glider:
-        grid.grid[y][x].state = GameOfLifeState.ALIVE
-    # Rules.invent_rule(survival=[2, 3], birth=[3, 6]) #high life rules
-    # Rules.invent_rule(survival=[3, 4, 6, 7, 8], birth=[3, 6, 7, 8]) #day and night rules
+    game = Game(grid, fps=10)
 
     game.grid.record_on()
     game.run()

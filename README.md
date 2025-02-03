@@ -14,9 +14,11 @@ Par exemple :
 
 ## Cahiers des charges
 
-- Nouvelles règles
-- Nouveaux boutons sur la droite (Avancer d'une étape, Choix des règles, Reset, Record, Random)
-- Couleurs des cellules en fonction des règles
+- Nouveaux boutons sur la droite (disposition random)
 - Environnement
 - Exporter image avec Dash
 - Paramétrer la vitesse d'évolution de la grille
+
+TODO:
+- réparer statistics.py
+- afficher numéro de cycle
