@@ -150,7 +150,7 @@ class Game:
 
         hover = pos == hover_pos
 
-        return self.grid.rules.cell_colour(cell.state, hover)
+        return self.grid.rules.cell_colour(cell.state, cell.environment_state, hover)
 
     def run(self):
         while self.running:

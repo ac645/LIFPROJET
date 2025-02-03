@@ -20,6 +20,10 @@ class Grid:
         for (x, y), state in rules.spawn:
             self.grid[y][x].state = state
 
+        for y in range(self.height):
+            for x in range(self.width):
+                self.grid[y][x].environment_state = rules.set_food()
+
         self.paused = False
 
         self.history = []
@@ -70,14 +74,15 @@ class Grid:
 
     def populate_random(self) -> None:
         """Populates grid with random cell state."""
-        self.grid = [[Cell(x, y, random.choice(list(self.rules.states)))
+        self.grid = [[Cell(x, y, random.choice(list(self.rules.states)), random.choice(list(self.rules.environment_states)))
                         for x in range(self.width)]
                             for y in range(self.height)]
 
     def reset(self) -> None:
         """Resets grid to its default state."""
         default_cell_state = list(self.rules.states)[0]
-        self.grid = [[Cell(x, y, default_cell_state)
+        default_environment_state = list(self.rules.environment_states)[0]
+        self.grid = [[Cell(x, y, default_cell_state, default_environment_state)
                 for x in range(self.width)]
                     for y in range(self.height)]
 
