@@ -25,7 +25,7 @@ class Grid:
 
         self.save = SaveManager()
 <<<<<<< HEAD
-        self.stats = StatisticsManager(self.cycle)
+        self.stats = StatisticsManager(self.cycle, self.rules.states)
 =======
         self.stats = StatisticsManager(self.rules.states)
 >>>>>>> 5fdd653 (Make StatsManager works.)
