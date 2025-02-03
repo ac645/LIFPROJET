@@ -9,11 +9,7 @@ from .types import Color, Position
 
 
 class Game:
-<<<<<<< HEAD
-    def __init__(self, grid, simulation_fps=20):
-=======
-    def __init__(self, grid: Grid, fps: int=10):
->>>>>>> 1f24e6a (Typing annotation everywhere.)
+    def __init__(self, grid: Grid, simulation_fps=20):
         self.grid = grid
         self.cell_size = 20
         self.last_update_time = 0
@@ -76,7 +72,7 @@ class Game:
                     self.simulation_interval += 50
 
 
-    def handle_grid_interaction(self) -> None::
+    def handle_grid_interaction(self) -> None:
         mouse_buttons = pygame.mouse.get_pressed()
         if mouse_buttons[0] or mouse_buttons[2]:  # Left or right click
             mouse_pos = pygame.mouse.get_pos()
