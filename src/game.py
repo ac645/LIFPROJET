@@ -12,17 +12,19 @@ class Game:
 
         # Pygame initialization
         pygame.init()
+        pygame.font.init()
+        self.font = pygame.font.SysFont('Arial', 24)
 
-        screen_width = grid.width * self.cell_size + 300
-        screen_height = grid.height * self.cell_size
-        self.screen = pygame.display.set_mode((screen_width, screen_height))
+        self.screen_width = grid.width * self.cell_size + 300
+        self.screen_height = grid.height * self.cell_size
+        self.screen = pygame.display.set_mode((self.screen_width, self.screen_height))
         pygame.display.set_caption("Cell Game")
 
         self.buttons = self.create_all_buttons()
 
         self.clock = pygame.time.Clock()
         self.running = True
-
+    
     def create_all_buttons(self):
         x_pos = self.grid.width * self.cell_size + 20
         return {
@@ -31,6 +33,11 @@ class Game:
             "reset": Button(self.screen, x_pos, 190, 260, 60, text="Reset"),
             "record": Button(self.screen, x_pos, 260, 260, 60, text="Record")
         }
+        
+    def draw_text(self, text, position, color):
+        text_surface = self.font.render(text, True, color)
+        self.screen.blit(text_surface, position)
+        self.screen.blit(text_surface, position)
 
     def handle_events(self, events):
         for event in events:
@@ -84,7 +91,6 @@ class Game:
 
     def render_frame(self, events):
         self.screen.fill((255, 255, 255))
-
         # Drawing cells
         for y in range(self.grid.height):
             for x in range(self.grid.width):
@@ -98,6 +104,8 @@ class Game:
             pygame.draw.line(self.screen, (200, 200, 200), (x * self.cell_size, 0), (x * self.cell_size, self.grid.height * self.cell_size))
         for y in range(self.grid.height + 1):
             pygame.draw.line(self.screen, (200, 200, 200), (0, y * self.cell_size), (self.grid.width * self.cell_size, y * self.cell_size))
+
+        self.draw_text('Cycle: '+str(self.grid.cycle), (self.screen_width-275, 10), (0, 0, 0))
 
         # Interface update
         pygame_widgets.update(events)

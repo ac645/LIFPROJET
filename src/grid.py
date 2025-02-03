@@ -9,7 +9,7 @@ class Grid:
     def __init__(self, width, height, rules, record_history=False):
         self.width = width
         self.height = height
-
+        self.cycle = 0
         self.rules = rules
 
         self.reset()
@@ -23,7 +23,7 @@ class Grid:
         self.record_history = record_history
 
         self.save = SaveManager()
-        self.stats = StatisticsManager()
+        self.stats = StatisticsManager(self.cycle)
 
     def __repr__(self):
         return "".join("\n".join(column for column in self.grid))
@@ -55,7 +55,9 @@ class Grid:
                 if cell.next_state is not None:
                     cell.state = cell.next_state
                     cell.next_state = None
-
+        
+        self.cycle+=1
+        
         if self.record_history:
             self.history.append(copy.deepcopy(self.grid))
 
@@ -64,3 +66,4 @@ class Grid:
         self.grid = [[Cell(x, y, self.rules.default_cell_state)
                 for x in range(self.width)]
                     for y in range(self.height)]
+        self.cycle = 0

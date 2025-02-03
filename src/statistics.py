@@ -15,8 +15,8 @@ class Statistics:
 class StatisticsManager:
     """Output useful statistics for each iteration of game."""
 
-    def __init__(self):
-        self.cycle = 0
+    def __init__(self, cycle):
+        self.cycle = cycle
 
     def compute(self, grid):
         """Returns a Statistics object from a grid."""
