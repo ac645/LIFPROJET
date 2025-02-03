@@ -12,7 +12,3 @@ if __name__ == "__main__":
     game = Game(grid, fps=10)
 
     game.run()
-    game.grid.stats.write("test.csv", game.grid)
-
-    #game.grid.save.export("test.json", game.grid)
-    #print(game.grid.save.read("test.json"))

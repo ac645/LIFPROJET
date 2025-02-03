@@ -3,7 +3,7 @@ import random
 
 
 class GameOfLifeState(Enum):
-    DEAD = 0
+    DEAD = 0 # Valeur par défaut
     ALIVE = 1
 
 
@@ -13,11 +13,8 @@ class GameOfLife:
         self.birth = birth
 
     @property
-    def default_cell_state(self):
-        return GameOfLifeState.DEAD
-
-    def random_cell_state(self):
-        return random.choice(list(GameOfLifeState))
+    def states(self):
+        return GameOfLifeState
 
     @property
     def spawn(self):

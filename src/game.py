@@ -82,7 +82,12 @@ class Game:
         elif self.buttons['random'].contains(x, y):
             self.grid.populate_random()
         elif self.buttons['record'].contains(x, y):
-            self.grid.record_history = not self.grid.record_history
+            if self.grid.record_history:
+                # TODO: handle filename with same name
+                self.grid.record_off("export.csv")
+            else:
+                self.grid.record_on()
+
             self.buttons['record'].inactiveColour = (0, 255, 0) if self.grid.record_history else (200, 200, 200)
 
     def update_game(self):
