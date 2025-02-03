@@ -4,8 +4,6 @@ import csv
 import dataclasses
 import json
 
-from .cell import GameOfLifeState
-
 
 @dataclasses.dataclass
 class Statistics:

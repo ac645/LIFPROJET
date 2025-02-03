@@ -2,21 +2,21 @@
 import pygame
 import pygame_widgets
 from pygame_widgets.button import Button
-from .states import GameOfLifeState
+
 
 class Game:
     def __init__(self, grid, cell_size=20, fps=10):
         self.grid = grid
         self.cell_size = cell_size
         self.fps = fps
-        
+
         # Pygame initialization
         pygame.init()
         screen_width = grid.width * cell_size + 300
         screen_height = grid.height * cell_size
         self.screen = pygame.display.set_mode((screen_width, screen_height))
         pygame.display.set_caption("Cell Game")
-        
+
         self.buttons = self.create_all_buttons()
         self.clock = pygame.time.Clock()
         self.running = True
@@ -34,7 +34,7 @@ class Game:
         for event in events:
             if event.type == pygame.QUIT:
                 self.running = False
-            
+
             # Management of mouse interactions
             if event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEMOTION):
                 mouse_pos = pygame.mouse.get_pos()
@@ -43,7 +43,7 @@ class Game:
 
                 if 0 <= grid_x < self.grid.width and 0 <= grid_y < self.grid.height:
                     self.handle_grid_interaction()
-                
+
                 if event.type == pygame.MOUSEBUTTONDOWN:
                     self.handle_button_clicks(mouse_pos)
 
@@ -53,7 +53,7 @@ class Game:
             mouse_pos = pygame.mouse.get_pos()
             x = mouse_pos[0] // self.cell_size
             y = mouse_pos[1] // self.cell_size
-            
+
             if 0 <= x < self.grid.width and 0 <= y < self.grid.height:
                 # Left Click puts down alive cell and Right Click kills cell
                 new_state = GameOfLifeState.ALIVE if mouse_buttons[0] else GameOfLifeState.DEAD
@@ -61,18 +61,18 @@ class Game:
 
     def handle_button_clicks(self, mouse_pos):
         x, y = mouse_pos
-        
+
         if self.buttons['pause'].contains(x, y):
             self.grid.paused = not self.grid.paused
             self.buttons['pause'].setText("Resume" if self.grid.paused else "Pause")
-        
+
         if self.buttons['step'].contains(x, y):
             self.grid.update()
             self.grid.paused = True
-        
+
         if self.buttons['reset'].contains(x, y):
             self.grid.reset()
-        
+
         if self.buttons['record'].contains(x, y):
             self.grid.record_history = not self.grid.record_history
             self.buttons['record'].inactiveColour = (0, 255, 0) if self.grid.record_history else (200, 200, 200)
@@ -83,7 +83,7 @@ class Game:
 
     def render_frame(self, events):
         self.screen.fill((255, 255, 255))
-        
+
         # Drawing cells
         for y in range(self.grid.height):
             for x in range(self.grid.width):
@@ -91,13 +91,13 @@ class Game:
                 color = self.get_cell_color(cell, (x, y))
                 rect = (x * self.cell_size, y * self.cell_size, self.cell_size - 1, self.cell_size - 1)
                 pygame.draw.rect(self.screen, color, rect)
-        
+
         # Drawing grid
         for x in range(self.grid.width + 1):
             pygame.draw.line(self.screen, (200, 200, 200), (x * self.cell_size, 0), (x * self.cell_size, self.grid.height * self.cell_size))
         for y in range(self.grid.height + 1):
             pygame.draw.line(self.screen, (200, 200, 200), (0, y * self.cell_size), (self.grid.width * self.cell_size, y * self.cell_size))
-        
+
         # Interface update
         pygame_widgets.update(events)
         pygame.display.update()
@@ -106,10 +106,9 @@ class Game:
         mouse_pos = pygame.mouse.get_pos()
         hover_pos = (mouse_pos[0] // self.cell_size, mouse_pos[1] // self.cell_size)
 
-        if cell.state == GameOfLifeState.ALIVE:
-            return (0, 150, 0) if pos == hover_pos else (0, 255, 0)
-        else:
-            return (200, 200, 200) if pos == hover_pos else (255, 255, 255)
+        hover = pos == hover_pos
+
+        return self.grid.rules.cell_colour(cell.state, hover)
 
     def run(self):
         while self.running:

@@ -1,17 +1,25 @@
-from .cell import Cell
-from .statistics import SaveManager, StatisticsManager
-from .states import GameOfLifeState
-from .direction import Direction
 import copy
 
+from .cell import Cell
+from .statistics import SaveManager, StatisticsManager
+from .direction import Direction
+
+
 class Grid:
-    def __init__(self, width, height, record_history=False):
+    def __init__(self, width, height, rules, record_history=False):
         self.width = width
         self.height = height
-        self.grid = [[Cell(x, y) for x in range(width)] for y in range(height)]
+
+        self.grid = [[Cell(x, y, rules.default_cell_state)
+                        for x in range(width)]
+                           for y in range(height)]
+        self.rules = rules
+
         self.paused = False
+
         self.history = []
         self.record_history = record_history
+
         self.save = SaveManager()
         self.stats = StatisticsManager()
 
@@ -28,7 +36,7 @@ class Grid:
 
     def get_neighbourhood(self, x, y):
         neighbourhood = {}
-        
+
         for direction in Direction:
             dy, dx = direction.get_coordinates()
             new_y = y + dy
@@ -42,15 +50,18 @@ class Grid:
             for x in range(self.width):
                 cell = self.grid[y][x]
                 neighbours = self.get_neighbourhood(x, y)
-                alive_count = sum(1 for neighbour in neighbours.values() if neighbour.state == GameOfLifeState.ALIVE)
-                cell.prepare_update(alive_count)
+                cell.next_state = self.rules.apply_rules(cell.state, neighbours)
+
         for y in range(self.height):
             for x in range(self.width):
-                self.grid[y][x].apply_update()
-        
+                cell = self.grid[y][x]
+                if cell.next_state is not None:
+                    cell.state = cell.next_state
+                    cell.next_state = None
+
         if self.record_history:
             self.history.append(copy.deepcopy(self.grid))
-    
+
     def reset(self):
         was_paused = self.paused
         self.__init__(self.width, self.height)
