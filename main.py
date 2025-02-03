@@ -11,7 +11,6 @@ if __name__ == "__main__":
     grid = Grid(40, 30, rules=rules)
     game = Game(grid, fps=10)
 
-    game.grid.record_on()
     game.run()
     game.grid.stats.write("test.csv", game.grid)
 

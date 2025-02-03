@@ -12,9 +12,7 @@ class Grid:
 
         self.rules = rules
 
-        self.grid = [[Cell(x, y, rules.default_cell_state)
-                        for x in range(width)]
-                           for y in range(height)]
+        self.reset()
 
         for (x, y), state in rules.spawn:
             self.grid[y][x].state = state
@@ -62,7 +60,7 @@ class Grid:
             self.history.append(copy.deepcopy(self.grid))
 
     def reset(self):
-        was_paused = self.paused
-        self.__init__(self.width, self.height, self.rules)
-        self.paused = was_paused
-        self.record_history = False
+        "Reset grid to its default state."
+        self.grid = [[Cell(x, y, self.rules.default_cell_state)
+                for x in range(self.width)]
+                    for y in range(self.height)]
