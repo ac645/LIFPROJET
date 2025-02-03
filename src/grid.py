@@ -70,11 +70,6 @@ class Grid:
     def reset(self):
         """Resets grid to its default state."""
         self.grid = [[Cell(x, y, self.rules.default_cell_state)
-<<<<<<< HEAD
                 for x in range(self.width)]
                     for y in range(self.height)]
         self.cycle = 0
-=======
-                        for x in range(self.width)]
-                            for y in range(self.height)]
->>>>>>> bec4268a4b591d0b0e80497ac58fa97634abd023
