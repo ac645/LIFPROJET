@@ -53,3 +53,18 @@ class GameOfLife:
                 return (200, 200, 200)
             case (GameOfLifeState.DEAD, False):
                 return (255, 255, 255)
+
+
+class ClassicGameOfLife(GameOfLife):
+    def __init__(self):
+        super().__init__(survival=(2, 3), birth=(3, ))
+
+
+class HighLife(GameOfLife):
+    def __init__(self):
+        super().__init__(survival=(2, 3), birth=(3, 6))
+
+
+class DayAndNight(GameOfLife):
+    def __init__(self):
+        super().__init__(survival=(3, 4, 6, 7, 8), birth=(3, 6, 7, 8))
