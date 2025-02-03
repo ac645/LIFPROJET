@@ -2,11 +2,13 @@
 
 import csv
 import dataclasses
-import enum
+from enum import Enum, EnumType
 import json
 
+from .types import Grid
 
-def key_name(state: enum.Enum):
+
+def key_name(state: Enum):
     """Generate a suitable name for CSV field."""
     return "state_" + state.name.lower()
 
@@ -14,13 +16,13 @@ def key_name(state: enum.Enum):
 class StatisticsManager:
     """Output useful statistics for each iteration of game."""
 
-    def __init__(self, cycle):
+    def __init__(self, cycle: int, states: EnumType):
         self.cycle = cycle
         fields = [(key_name(state), int, dataclasses.field(default=0)) for state in states]
         self.stats_fabric = dataclasses.make_dataclass("Stats", fields)
 
-    def compute(self, grid):
-        """Returns a Statistics object from a grid."""
+    def compute(self, grid: Grid) -> dict[str, int]:
+        """Returns a dict object from a grid."""
         stats = self.stats_fabric()
         for y in range(len(grid)):
             for x in range(len(grid[0])):
@@ -29,7 +31,7 @@ class StatisticsManager:
 
         return stats
 
-    def write(self, filename, grid):
+    def write(self, filename: str, grid: Grid) -> None:
         """Write statistics in CSV format in given filename computed on grid."""
 
         # Reset cycle counter.
@@ -50,11 +52,11 @@ class StatisticsManager:
 class SaveManager:
     """Serialize and deserialize game's iterations in JSON."""
 
-    def deserialize(self, filename):
+    def deserialize(self, filename: str) -> dict:
         with open(filename) as f:
             return json.loads(f.read())
 
-    def serialize(self, filename, grid):
+    def serialize(self, filename: str, grid) -> None:
         """Write statistics in JSON format in given filename computed on grid."""
         dct = {}
         dct["width"] = grid.width

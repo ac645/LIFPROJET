@@ -1,6 +1,8 @@
+from enum import Enum
+
 
 class Cell:
-    def __init__(self, x, y, state):
+    def __init__(self, x: int, y: int, state: Enum):
         self.x = x
         self.y = y
         self.state = state

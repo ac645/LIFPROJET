@@ -1,4 +1,5 @@
 from enum import Enum
+from .types import Position
 
 
 class Direction(Enum):
@@ -11,9 +12,9 @@ class Direction(Enum):
     SE = (1, 1)
     SW = (1, -1)
 
-    def __init__(self, dy, dx):
+    def __init__(self, dy: int, dx: int):
         self.dy = dy
         self.dx = dx
 
-    def get_coordinates(self):
-        return self.dy, self.dx
+    def get_coordinates(self) -> Position:
+        return (self.dy, self.dx)

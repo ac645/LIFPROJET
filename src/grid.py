@@ -2,12 +2,14 @@ import copy
 import random
 
 from .cell import Cell
-from .statistics import SaveManager, StatisticsManager
 from .direction import Direction
+from .statistics import SaveManager, StatisticsManager
+from .types import Neighbours
 
 
 class Grid:
-    def __init__(self, width, height, rules, record_history=False):
+    def __init__(self, width: int, height: int, rules: "Rules" #TODO
+    , record_history: bool=False):
         self.width = width
         self.height = height
         self.cycle = 0
@@ -26,17 +28,17 @@ class Grid:
         self.save = SaveManager()
         self.stats = StatisticsManager(self.cycle, self.rules.states)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return "".join("\n".join(column for column in self.grid))
 
-    def record_on(self):
+    def record_on(self) -> None:
         self.record_history = True
 
-    def record_off(self, filename : str):
+    def record_off(self, filename : str) -> None:
         self.record_history = False
         self.stats.write(filename, self)
 
-    def get_neighbourhood(self, x, y):
+    def get_neighbourhood(self, x: int, y: int) -> Neighbours:
         neighbourhood = {}
 
         for direction in Direction:
@@ -47,7 +49,7 @@ class Grid:
                 neighbourhood[direction] = self.grid[new_y][new_x]
         return neighbourhood
 
-    def update(self):
+    def update(self) -> None:
         for y in range(self.height):
             for x in range(self.width):
                 cell = self.grid[y][x]
@@ -61,18 +63,18 @@ class Grid:
                     cell.state = cell.next_state
                     cell.next_state = None
 
-        self.cycle+=1
+        self.cycle += 1
 
         if self.record_history:
             self.history.append(copy.deepcopy(self.grid))
 
-    def populate_random(self):
+    def populate_random(self) -> None:
         """Populates grid with random cell state."""
         self.grid = [[Cell(x, y, random.choice(list(self.rules.states)))
                         for x in range(self.width)]
                             for y in range(self.height)]
 
-    def reset(self):
+    def reset(self) -> None:
         """Resets grid to its default state."""
         default_cell_state = list(self.rules.states)[0]
         self.grid = [[Cell(x, y, default_cell_state)

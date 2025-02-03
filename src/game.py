@@ -3,9 +3,17 @@ import pygame
 import pygame_widgets
 from pygame_widgets.button import Button
 
+from .cell import Cell
+from .grid import Grid
+from .types import Color, Position
+
 
 class Game:
+<<<<<<< HEAD
     def __init__(self, grid, simulation_fps=20):
+=======
+    def __init__(self, grid: Grid, fps: int=10):
+>>>>>>> 1f24e6a (Typing annotation everywhere.)
         self.grid = grid
         self.cell_size = 20
         self.last_update_time = 0
@@ -28,8 +36,8 @@ class Game:
 
         self.clock = pygame.time.Clock()
         self.running = True
-    
-    def create_all_buttons(self):
+
+    def create_all_buttons(self) -> dict[str, Button]:
         x_pos = self.grid.width * self.cell_size + 20
         return {
             "pause": Button(self.screen, x_pos, 50, 260, 60, text="Pause"),
@@ -38,13 +46,13 @@ class Game:
             "record": Button(self.screen, x_pos, 260, 260, 60, text="Record"),
             "random": Button(self.screen, x_pos, 330, 260, 60, text="Random")
         }
-        
-    def draw_text(self, text, position, color):
+
+    def draw_text(self, text: str, position: Position, color: Color) -> None:
         text_surface = self.font.render(text, True, color)
         self.screen.blit(text_surface, position)
         self.screen.blit(text_surface, position)
 
-    def handle_events(self, events):
+    def handle_events(self, events) -> None:
         for event in events:
             if event.type == pygame.QUIT:
                 self.running = False
@@ -68,7 +76,7 @@ class Game:
                     self.simulation_interval += 50
 
 
-    def handle_grid_interaction(self):
+    def handle_grid_interaction(self) -> None::
         mouse_buttons = pygame.mouse.get_pressed()
         if mouse_buttons[0] or mouse_buttons[2]:  # Left or right click
             mouse_pos = pygame.mouse.get_pos()
@@ -79,7 +87,7 @@ class Game:
                 new_state = self.grid.rules.on_left_click() if mouse_buttons[0] else self.grid.rules.on_right_click()
                 self.grid.grid[y][x].state = new_state
 
-    def handle_button_clicks(self, mouse_pos):
+    def handle_button_clicks(self, mouse_pos: Position) -> None:
         x, y = mouse_pos
 
         if self.buttons['pause'].contains(x, y):
@@ -100,17 +108,17 @@ class Game:
                 self.grid.record_on()
 
             self.buttons['record'].inactiveColour = (0, 255, 0) if self.grid.record_history else (200, 200, 200)
-    
-    def update_game(self):
+
+    def update_game(self) -> None:
         current_time = pygame.time.get_ticks()
         # Simulation update only if interval has elapsed
         if not self.grid.paused and current_time - self.last_update_time >= self.simulation_interval:
             self.grid.update()
             self.last_update_time = current_time
 
-    def render_frame(self, events):
+    def render_frame(self, events) -> None:
         self.screen.fill((255, 255, 255))
-        
+
         # Drawing cells
         for y in range(self.grid.height):
             for x in range(self.grid.width):
@@ -126,21 +134,21 @@ class Game:
             pygame.draw.line(self.screen, (200, 200, 200), (0, y * self.cell_size), (self.grid.width * self.cell_size, y * self.cell_size))
 
         stats = [
-            "Simulation: "+str(1000/self.simulation_interval)+" FPS",
-            "Rendering: "+str(self.clock.get_fps())+" FPS",
-            "Cycle: "+str(self.grid.cycle)
+            f"Simulation: {1000/self.simulation_interval} FPS",
+            f"Rendering: {self.clock.get_fps()} FPS",
+            f"Cycle: {self.grid.cycle}"
         ]
-    
+
         y_position = 400
         for text in stats:
             self.draw_text(text, (self.screen_width-275, y_position), (0, 0, 0))
             y_position += 30
-            
+
         # Interface update
         pygame_widgets.update(events)
         pygame.display.update()
 
-    def get_cell_color(self, cell, pos):
+    def get_cell_color(self, cell: Cell, pos: Position) -> Color:
         mouse_pos = pygame.mouse.get_pos()
         hover_pos = (mouse_pos[0] // self.cell_size, mouse_pos[1] // self.cell_size)
 
