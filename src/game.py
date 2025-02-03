@@ -150,7 +150,5 @@ class Game:
             self.handle_events(events)
             self.update_game()
             self.render_frame(events)
-            #current_fps = self.clock.get_fps()
-            #self.draw_text("Rendering: "+str(current_fps)+" FPS", self.fps_text_position, (100, 100, 100))
         pygame.quit()
 
