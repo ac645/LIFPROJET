@@ -14,7 +14,6 @@ Par exemple :
 
 ## Cahiers des charges
 
-- Nouveaux boutons sur la droite (disposition random)
 - Environnement
 - Exporter image avec Dash
 - Paramétrer la vitesse d'évolution de la grille

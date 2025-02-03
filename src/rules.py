@@ -1,4 +1,5 @@
 from enum import Enum
+import random
 
 
 class GameOfLifeState(Enum):
@@ -14,6 +15,9 @@ class GameOfLife:
     @property
     def default_cell_state(self):
         return GameOfLifeState.DEAD
+
+    def random_cell_state(self):
+        return random.choice(list(GameOfLifeState))
 
     @property
     def spawn(self):

@@ -61,9 +61,20 @@ class Grid:
         if self.record_history:
             self.history.append(copy.deepcopy(self.grid))
 
+    def populate_random(self):
+        """Populates grid with random cell state."""
+        self.grid = [[Cell(x, y, self.rules.random_cell_state())
+                        for x in range(self.width)]
+                            for y in range(self.height)]
+
     def reset(self):
-        "Reset grid to its default state."
+        """Resets grid to its default state."""
         self.grid = [[Cell(x, y, self.rules.default_cell_state)
+<<<<<<< HEAD
                 for x in range(self.width)]
                     for y in range(self.height)]
         self.cycle = 0
+=======
+                        for x in range(self.width)]
+                            for y in range(self.height)]
+>>>>>>> bec4268a4b591d0b0e80497ac58fa97634abd023
