@@ -2,14 +2,13 @@
 
 import csv
 import dataclasses
+import enum
 import json
 
 
-@dataclasses.dataclass
-class Statistics:
-    """Data that will be exported."""
-    alive_quantity: int = 0
-    dead_quantity: int = 0
+def key_name(state: enum.Enum):
+    """Generate a suitable name for CSV field."""
+    return "state_" + state.name.lower()
 
 
 class StatisticsManager:
@@ -17,17 +16,16 @@ class StatisticsManager:
 
     def __init__(self, cycle):
         self.cycle = cycle
+        fields = [(key_name(state), int, dataclasses.field(default=0)) for state in states]
+        self.stats_fabric = dataclasses.make_dataclass("Stats", fields)
 
     def compute(self, grid):
         """Returns a Statistics object from a grid."""
-        stats = Statistics()
+        stats = self.stats_fabric()
         for y in range(len(grid)):
             for x in range(len(grid[0])):
-                match grid[y][x].state:
-                    case GameOfLifeState.ALIVE:
-                        stats.alive_quantity += 1
-                    case GameOfLifeState.DEAD:
-                        stats.dead_quantity += 1
+                key = key_name(grid[y][x].state)
+                setattr(stats, key, getattr(stats, key) + 1)
 
         return stats
 
@@ -39,7 +37,7 @@ class StatisticsManager:
 
         with open(filename, "w", newline="") as f:
             # Computes CSV fields.
-            fieldnames = [field for field in dataclasses.asdict(Statistics()).keys()]
+            fieldnames = list(dataclasses.asdict(self.stats_fabric()).keys())
             writer = csv.DictWriter(f, fieldnames=fieldnames + ["cycle"])
 
             writer.writeheader()

@@ -17,7 +17,4 @@ Par exemple :
 - Environnement
 - Exporter image avec Dash
 - Paramétrer la vitesse d'évolution de la grille
-
-TODO:
-- réparer statistics.py
-- afficher numéro de cycle
+- tester la classe SaveManager
