@@ -24,11 +24,7 @@ class Grid:
         self.record_history = record_history
 
         self.save = SaveManager()
-<<<<<<< HEAD
         self.stats = StatisticsManager(self.cycle, self.rules.states)
-=======
-        self.stats = StatisticsManager(self.rules.states)
->>>>>>> 5fdd653 (Make StatsManager works.)
 
     def __repr__(self):
         return "".join("\n".join(column for column in self.grid))
