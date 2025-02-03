@@ -29,7 +29,8 @@ class Game:
             "pause": Button(self.screen, x_pos, 50, 260, 60, text="Pause"),
             "step": Button(self.screen, x_pos, 120, 260, 60, text="Step"),
             "reset": Button(self.screen, x_pos, 190, 260, 60, text="Reset"),
-            "record": Button(self.screen, x_pos, 260, 260, 60, text="Record")
+            "record": Button(self.screen, x_pos, 260, 260, 60, text="Record"),
+            "random": Button(self.screen, x_pos, 330, 260, 60, text="Random")
         }
 
     def handle_events(self, events):
@@ -66,15 +67,14 @@ class Game:
         if self.buttons['pause'].contains(x, y):
             self.grid.paused = not self.grid.paused
             self.buttons['pause'].setText("Resume" if self.grid.paused else "Pause")
-
-        if self.buttons['step'].contains(x, y):
+        elif self.buttons['step'].contains(x, y):
             self.grid.update()
             self.grid.paused = True
-
-        if self.buttons['reset'].contains(x, y):
+        elif self.buttons['reset'].contains(x, y):
             self.grid.reset()
-
-        if self.buttons['record'].contains(x, y):
+        elif self.buttons['random'].contains(x, y):
+            self.grid.populate_random()
+        elif self.buttons['record'].contains(x, y):
             self.grid.record_history = not self.grid.record_history
             self.buttons['record'].inactiveColour = (0, 255, 0) if self.grid.record_history else (200, 200, 200)
 
