@@ -9,7 +9,9 @@ from .types import Color, Position
 
 
 class Game:
-    def __init__(self, grid: Grid, simulation_fps=20):
+    """Graphic interface using Pygame."""
+
+    def __init__(self, grid: Grid, simulation_fps=10):
         self.grid = grid
         self.cell_size = 20
         self.last_update_time = 0
@@ -34,6 +36,8 @@ class Game:
         self.running = True
 
     def create_all_buttons(self) -> dict[str, Button]:
+        """Returns a dict composed of labeled buttons."""
+
         x_pos = self.grid.width * self.cell_size + 20
         return {
             "pause": Button(self.screen, x_pos, 50, 260, 60, text="Pause"),
@@ -44,11 +48,13 @@ class Game:
         }
 
     def draw_text(self, text: str, position: Position, color: Color) -> None:
+        """Draws the given text at given position."""
         text_surface = self.font.render(text, True, color)
         self.screen.blit(text_surface, position)
         self.screen.blit(text_surface, position)
 
     def handle_events(self, events) -> None:
+        """Handles and dispatchs events."""
         for event in events:
             if event.type == pygame.QUIT:
                 self.running = False
@@ -71,8 +77,8 @@ class Game:
                 elif event.key == pygame.K_DOWN:  # reduce simulation speed
                     self.simulation_interval += 50
 
-
     def handle_grid_interaction(self) -> None:
+        """Handles mouse click on grid."""
         mouse_buttons = pygame.mouse.get_pressed()
         if mouse_buttons[0] or mouse_buttons[2]:  # Left or right click
             mouse_pos = pygame.mouse.get_pos()
@@ -84,6 +90,7 @@ class Game:
                 self.grid.grid[y][x].state = new_state
 
     def handle_button_clicks(self, mouse_pos: Position) -> None:
+        """Handles mouse click."""
         x, y = mouse_pos
 
         if self.buttons['pause'].contains(x, y):
@@ -106,6 +113,8 @@ class Game:
             self.buttons['record'].inactiveColour = (0, 255, 0) if self.grid.record_history else (200, 200, 200)
 
     def update_game(self) -> None:
+        """Updates game if its not paused."""
+
         current_time = pygame.time.get_ticks()
         # Simulation update only if interval has elapsed
         if not self.grid.paused and current_time - self.last_update_time >= self.simulation_interval:
@@ -113,6 +122,7 @@ class Game:
             self.last_update_time = current_time
 
     def render_frame(self, events) -> None:
+        """Drawing routine."""
         self.screen.fill((255, 255, 255))
 
         # Drawing cells
@@ -129,11 +139,11 @@ class Game:
         for y in range(self.grid.height + 1):
             pygame.draw.line(self.screen, (200, 200, 200), (0, y * self.cell_size), (self.grid.width * self.cell_size, y * self.cell_size))
 
-        stats = [
+        stats = (
             f"Simulation: {1000/self.simulation_interval} FPS",
             f"Rendering: {self.clock.get_fps()} FPS",
             f"Cycle: {self.grid.cycle}"
-        ]
+        )
 
         y_position = 400
         for text in stats:
@@ -145,14 +155,16 @@ class Game:
         pygame.display.update()
 
     def get_cell_color(self, cell: Cell, pos: Position) -> Color:
+        """Returns the cell color according rules."""
         mouse_pos = pygame.mouse.get_pos()
         hover_pos = (mouse_pos[0] // self.cell_size, mouse_pos[1] // self.cell_size)
 
         hover = pos == hover_pos
 
-        return self.grid.rules.cell_colour(cell.state, hover)
+        return self.grid.rules.cell_color(cell.state, hover)
 
     def run(self):
+        """Game's mainloop."""
         while self.running:
             dt = self.clock.tick(self.actual_fps)
             events = pygame.event.get()

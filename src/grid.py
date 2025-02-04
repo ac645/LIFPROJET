@@ -4,12 +4,12 @@ import random
 from .cell import Cell
 from .direction import Direction
 from .statistics import SaveManager, StatisticsManager
+from .rules import Rules
 from .types import Neighbours
 
 
 class Grid:
-    def __init__(self, width: int, height: int, rules: "Rules" #TODO
-    , record_history: bool=False):
+    def __init__(self, width: int, height: int, rules: Rules, record_history: bool=False):
         self.width = width
         self.height = height
         self.cycle = 0
@@ -32,13 +32,16 @@ class Grid:
         return "".join("\n".join(column for column in self.grid))
 
     def record_on(self) -> None:
+        """Sets record mode on."""
         self.record_history = True
 
     def record_off(self, filename : str) -> None:
+        """Sets record mode off."""
         self.record_history = False
         self.stats.write(filename, self)
 
     def get_neighbourhood(self, x: int, y: int) -> Neighbours:
+        """Gets grid neighbourhood for given cell."""
         neighbourhood = {}
 
         for direction in Direction:
@@ -50,6 +53,7 @@ class Grid:
         return neighbourhood
 
     def update(self) -> None:
+        """Updates the grid."""
         for y in range(self.height):
             for x in range(self.width):
                 cell = self.grid[y][x]
@@ -70,7 +74,10 @@ class Grid:
 
     def populate_random(self) -> None:
         """Populates grid with random cell state."""
-        self.grid = [[Cell(x, y, random.choice(list(self.rules.states)))
+        def rand_state():
+            return random.choices(list(self.rules.states), self.rules.weights)[0]
+
+        self.grid = [[Cell(x, y, rand_state())
                         for x in range(self.width)]
                             for y in range(self.height)]
 
