@@ -91,10 +91,17 @@ class GameOfLife:
         return [0.5, 0.5]
 
     @property
-    def spawn(self) -> list[Position, Enum]:
-        glider = [(1, 0), (2, 1), (0, 2), (1, 2), (2, 2)]
-
-        return [(coords, GameOfLifeState.ALIVE) for coords in glider]
+    def spawn(self) -> list[Position, list[Enum]]:
+        glider = [
+                    ((1, 0), [GameOfLifeState.ALIVE, EnvironmentState.EMPTY]), 
+                    ((2, 1), [GameOfLifeState.ALIVE, EnvironmentState.EMPTY]), 
+                    ((0, 2), [GameOfLifeState.ALIVE, EnvironmentState.EMPTY]), 
+                    ((1, 2), [GameOfLifeState.ALIVE, EnvironmentState.EMPTY]), 
+                    ((2, 2), [GameOfLifeState.ALIVE, EnvironmentState.EMPTY])
+                 ]
+        #self.spawn_food()
+        print(glider)
+        return glider
 
     def spawn_food(self) -> Enum:
         if random.randint(1, 100) <= self.richness:
@@ -142,6 +149,10 @@ class GameOfLife:
                 return (0, 220, 150)
             case (EnvironmentState.NUTRIMENTS, False):
                 return (0, 120, 50)
+            case (EnvironmentState.VEIN, True):
+                return (200, 0, 0)
+            case (EnvironmentState.VEIN, False):
+                return (255, 0, 0)
 
     def apply_rules(self, current_state: Enum, neighbours: Neighbours) -> Enum:
         alive_count = count(GameOfLifeState.ALIVE, neighbours)

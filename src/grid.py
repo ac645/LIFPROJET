@@ -17,8 +17,8 @@ class Grid:
 
         self.reset()
 
-        for (x, y), state in rules.spawn:
-            self.grid[y][x].state = state
+        for (x, y), states in rules.spawn:
+            (self.grid[y][x].state, self.grid[y][x].environment_state) = states
 
         # Fill some empty cells with nutriments
         for y in range(self.height):
@@ -83,7 +83,7 @@ class Grid:
         def rand_state():
             return random.choices(list(self.rules.states), self.rules.weights)[0]
 
-        self.grid = [[Cell(x, y, random.choice(list(self.rules.states)), random.choice(list(self.rules.environment_states)))
+        self.grid = [[Cell(x, y, random.choice(list(self.rules.states)), random.choice(list(self.rules.env_state)))
                         for x in range(self.width)]
                             for y in range(self.height)]
 
