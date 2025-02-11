@@ -1,6 +1,6 @@
 from src.game import Game
 from src.grid import Grid
-from src.rules import ClassicGameOfLife, HighLife, DayAndNight, SquidGame, SurvivalOfTheEnvironment
+from src.rules import ClassicGameOfLife, HighLife, DayAndNight, SurvivalOfTheEnvironment
 
 
 if __name__ == "__main__":
