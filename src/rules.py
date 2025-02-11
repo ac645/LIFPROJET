@@ -99,15 +99,19 @@ class GameOfLife:
                     ((1, 2), [GameOfLifeState.ALIVE, EnvironmentState.EMPTY]), 
                     ((2, 2), [GameOfLifeState.ALIVE, EnvironmentState.EMPTY])
                  ]
-        #self.spawn_food()
-        print(glider)
-        return glider
+        glider += self.spawn_food()         # TODO Corriger bug où si il y a superposition alors le glider ne spawn pas (comparaison
+        print(glider[0][0])
+        return glider                       # puis garder les superpositions
 
     def spawn_food(self) -> Enum:
-        if random.randint(1, 100) <= self.richness:
-            return EnvironmentState.NUTRIMENTS
-        else:
-            return EnvironmentState.EMPTY
+        self.nutritious_cells = []
+        while self.richness > 0:
+            (x, y) = (random.randint(0,20), random.randint(0,20))
+            if (x, y) not in self.nutritious_cells:
+                self.nutritious_cells.append(((x, y), [GameOfLifeState.DEAD, EnvironmentState.NUTRIMENTS]))
+                self.richness -= 1
+        
+        return self.nutritious_cells
 
     def on_left_click(self) -> Enum:
         return GameOfLifeState.ALIVE
@@ -148,7 +152,7 @@ class GameOfLife:
             case (EnvironmentState.NUTRIMENTS, True):
                 return (0, 220, 150)
             case (EnvironmentState.NUTRIMENTS, False):
-                return (0, 120, 50)
+                return (0, 120, 50)     
             case (EnvironmentState.VEIN, True):
                 return (200, 0, 0)
             case (EnvironmentState.VEIN, False):
@@ -183,7 +187,7 @@ class DayAndNight(GameOfLife):
 
 class SurvivalOfTheEnvironment(GameOfLife):
     def __init__(self):
-        super().__init__(survival=(2, 3), birth=(3, ), richness=30)
+        super().__init__(survival=(2, 3), birth=(3, ), richness=80)
 
 
 class States(Enum):

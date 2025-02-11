@@ -20,12 +20,6 @@ class Grid:
         for (x, y), states in rules.spawn:
             (self.grid[y][x].state, self.grid[y][x].environment_state) = states
 
-        # Fill some empty cells with nutriments
-        for y in range(self.height):
-            for x in range(self.width):
-                if self.grid[y][x].environment_state == EnvironmentState.EMPTY:
-                    self.grid[y][x].environment_state = rules.spawn_food()
-
         self.paused = False
 
         self.history = []
