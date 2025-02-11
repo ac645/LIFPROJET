@@ -11,7 +11,7 @@ from .types import Color, Position
 class Game:
     """Graphic interface using Pygame."""
 
-    def __init__(self, grid: Grid, simulation_fps=10):
+    def __init__(self, grid: Grid, simulation_fps=5):
         self.grid = grid
         self.cell_size = 20
         self.last_update_time = 0
@@ -19,14 +19,24 @@ class Game:
         self.actual_fps = 30
         self.clock = pygame.time.Clock()
         self.fps_text_position = (10, 40)
+        self.dragging = False
+        self.last_mouse_pos = (0, 0)
+        self.zoom = 1.0
+
 
         # Pygame initialization
         pygame.init()
         pygame.font.init()
         self.font = pygame.font.SysFont('Arial', 24)
 
-        self.screen_width = grid.width * self.cell_size + 300
-        self.screen_height = grid.height * self.cell_size
+        self.base_width = 1000
+        self.base_height = 800
+        self.screen_width = self.base_width + 300
+        self.screen_height = self.base_height
+        self.camera_x = self.base_width // 2 // self.cell_size
+        self.camera_y = self.base_height // 2 // self.cell_size
+
+
         self.screen = pygame.display.set_mode((self.screen_width, self.screen_height))
         pygame.display.set_caption("Cell Game")
 
@@ -38,7 +48,7 @@ class Game:
     def create_all_buttons(self) -> dict[str, Button]:
         """Returns a dict composed of labeled buttons."""
 
-        x_pos = self.grid.width * self.cell_size + 20
+        x_pos = self.base_width + 20
         return {
             "pause": Button(self.screen, x_pos, 50, 260, 60, text="Pause"),
             "step": Button(self.screen, x_pos, 120, 260, 60, text="Step"),
@@ -55,39 +65,68 @@ class Game:
 
     def handle_events(self, events) -> None:
         """Handles and dispatchs events."""
+        keys = pygame.key.get_pressed()
+        move_speed = 1 
+
+        if keys[pygame.K_z]: self.camera_y -= move_speed
+        if keys[pygame.K_s]: self.camera_y += move_speed
+        if keys[pygame.K_q]: self.camera_x -= move_speed
+        if keys[pygame.K_d]: self.camera_x += move_speed
+
         for event in events:
             if event.type == pygame.QUIT:
                 self.running = False
 
-            # Management of mouse interactions
             if event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEMOTION):
                 mouse_pos = pygame.mouse.get_pos()
-                grid_x = mouse_pos[0] // self.cell_size
-                grid_y = mouse_pos[1] // self.cell_size
 
-                if 0 <= grid_x < self.grid.width and 0 <= grid_y < self.grid.height:
-                    self.handle_grid_interaction()
+                grid_x = int((mouse_pos[0] / self.cell_size) + self.camera_x)
+                grid_y = int((mouse_pos[1] / self.cell_size) + self.camera_y)
+            
+                self.handle_grid_interaction()
 
                 if event.type == pygame.MOUSEBUTTONDOWN:
                     self.handle_button_clicks(mouse_pos)
 
             if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_UP:  # increased speed simulation
+                if event.key == pygame.K_UP:
                     self.simulation_interval = max(50, self.simulation_interval - 50)
-                elif event.key == pygame.K_DOWN:  # reduce simulation speed
+                elif event.key == pygame.K_DOWN:
                     self.simulation_interval += 50
+            
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 3:
+                self.dragging = True
+                self.last_mouse_pos = pygame.mouse.get_pos()
+            
+            if event.type == pygame.MOUSEBUTTONUP and event.button == 3:
+                self.dragging = False
+            
+            if event.type == pygame.MOUSEMOTION and self.dragging:
+                dx = (event.pos[0] - self.last_mouse_pos[0]) / self.cell_size
+                dy = (event.pos[1] - self.last_mouse_pos[1]) / self.cell_size
+                self.camera_x -= dx
+                self.camera_y -= dy
+                self.last_mouse_pos = event.pos
 
+            if event.type == pygame.MOUSEWHEEL:
+                old_zoom = self.zoom
+                self.zoom = max(0.5, min(2.0, self.zoom + event.y * 0.1))
+                
+                mouse_x, mouse_y = pygame.mouse.get_pos()
+                self.camera_x += mouse_x / (self.cell_size * old_zoom) - mouse_x / (self.cell_size * self.zoom)
+                self.camera_y += mouse_y / (self.cell_size * old_zoom) - mouse_y / (self.cell_size * self.zoom)
+                
+                self.cell_size = int(20 * self.zoom)
+    
     def handle_grid_interaction(self) -> None:
         """Handles mouse click on grid."""
-        mouse_buttons = pygame.mouse.get_pressed()
-        if mouse_buttons[0] or mouse_buttons[2]:  # Left or right click
-            mouse_pos = pygame.mouse.get_pos()
-            x = mouse_pos[0] // self.cell_size
-            y = mouse_pos[1] // self.cell_size
-
-            if 0 <= x < self.grid.width and 0 <= y < self.grid.height:
-                new_state = self.grid.rules.on_left_click() if mouse_buttons[0] else self.grid.rules.on_right_click()
-                self.grid.grid[y][x].state = new_state
+        if pygame.mouse.get_pressed()[0] or pygame.mouse.get_pressed()[2]:
+            mouse_x, mouse_y = pygame.mouse.get_pos()
+            grid_x = mouse_x // self.cell_size + self.camera_x
+            grid_y = mouse_y // self.cell_size + self.camera_y
+            
+            new_state = self.grid.rules.on_left_click() if pygame.mouse.get_pressed()[0] else self.grid.rules.on_right_click()
+            self.grid.cells[(grid_x, grid_y)] = Cell(grid_x, grid_y, new_state)
 
     def handle_button_clicks(self, mouse_pos: Position) -> None:
         """Handles mouse click."""
@@ -102,7 +141,13 @@ class Game:
         elif self.buttons['reset'].contains(x, y):
             self.grid.reset()
         elif self.buttons['random'].contains(x, y):
-            self.grid.populate_random()
+            self.grid.populate_random(
+                self.camera_x,
+                self.camera_y,
+                self.screen_width,
+                self.screen_height,
+                self.cell_size
+            )
         elif self.buttons['record'].contains(x, y):
             if self.grid.record_history:
                 # TODO: handle filename with same name
@@ -125,20 +170,35 @@ class Game:
         """Drawing routine."""
         self.screen.fill((255, 255, 255))
 
-        # Drawing cells
-        for y in range(self.grid.height):
-            for x in range(self.grid.width):
-                cell = self.grid.grid[y][x]
+
+        start_x = int(self.camera_x)
+        end_x = int(self.camera_x + (self.base_width) / self.cell_size) + 1
+        start_y = int(self.camera_y)
+        end_y = int(self.camera_y + self.base_height / self.cell_size) + 1
+
+        for y in range(start_y, end_y):
+            for x in range(start_x, end_x):
+                screen_x = (x - self.camera_x) * self.cell_size
+                screen_y = (y - self.camera_y) * self.cell_size
+            
+                cell = self.grid.cells.get((x, y), Cell(x, y, self.grid.rules.default_state))
+                
                 color = self.get_cell_color(cell, (x, y))
-                rect = (x * self.cell_size, y * self.cell_size, self.cell_size - 1, self.cell_size - 1)
+                rect = (screen_x, screen_y, self.cell_size-1, self.cell_size-1)
                 pygame.draw.rect(self.screen, color, rect)
 
-        # Drawing grid
-        for x in range(self.grid.width + 1):
-            pygame.draw.line(self.screen, (200, 200, 200), (x * self.cell_size, 0), (x * self.cell_size, self.grid.height * self.cell_size))
-        for y in range(self.grid.height + 1):
-            pygame.draw.line(self.screen, (200, 200, 200), (0, y * self.cell_size), (self.grid.width * self.cell_size, y * self.cell_size))
+        for x in range(start_x, end_x + 1):
+            screen_x = (x - self.camera_x) * self.cell_size
+            pygame.draw.line(self.screen, (200, 200, 200), 
+                            (screen_x, 0), 
+                            (screen_x, self.base_height))
 
+        for y in range(start_y, end_y + 1):
+            screen_y = (y - self.camera_y) * self.cell_size
+            pygame.draw.line(self.screen, (200, 200, 200), 
+                            (0, screen_y), 
+                            (self.base_width, screen_y))
+        
         stats = (
             f"Simulation: {1000/self.simulation_interval} FPS",
             f"Rendering: {self.clock.get_fps()} FPS",

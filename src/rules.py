@@ -10,7 +10,7 @@ class Rules:
     @property
     def states(self) -> EnumType:
         """Must return all states that a cell can have."""
-         ...
+        ...
 
     @property
     def spawn(self) -> list[Position, Enum]:
@@ -44,7 +44,7 @@ def count(state: Enum, neighbours: Neighbours) -> int:
 
 
 class GameOfLifeState(Enum):
-    DEAD = 0 # Valeur par défaut
+    DEAD = 0
     ALIVE = 1
 
 
@@ -54,6 +54,10 @@ class GameOfLife:
     def __init__(self, *, survival: tuple[int, ...], birth: tuple[int, ...]):
         self.survival = survival
         self.birth = birth
+
+    @property
+    def default_state(self) -> Enum:
+        return list(self.states)[0] 
 
     @property
     def states(self) -> EnumType:
@@ -115,7 +119,7 @@ class DayAndNight(GameOfLife):
 
 
 class States(Enum):
-    DEAD = 0 # Valeur par défaut
+    DEAD = 0
     CANCER = 1
     HEALTHY = 2
     IMMUNE = 3
@@ -127,6 +131,10 @@ class SquidGame:
     @property
     def states(self) -> EnumType:
         return States
+    
+    @property
+    def default_state(self) -> Enum:
+        return list(self.states)[0]
 
     @property
     def weights(self) -> list[int]:
