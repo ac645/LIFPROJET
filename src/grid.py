@@ -24,7 +24,7 @@ class Grid:
         for y in range(self.height):
             for x in range(self.width):
                 if self.grid[y][x].environment_state == EnvironmentState.EMPTY:
-                    self.grid[y][x].environment_state = rules.set_food()
+                    self.grid[y][x].environment_state = rules.spawn_food()
 
         self.paused = False
 
@@ -90,7 +90,7 @@ class Grid:
     def reset(self) -> None:
         """Resets grid to its default state."""
         default_cell_state = list(self.rules.states)[0]
-        default_environment_state = list(self.rules.environment_states)[0]
+        default_environment_state = list(self.rules.env_state)[0]
         self.grid = [[Cell(x, y, default_cell_state, default_environment_state)
                 for x in range(self.width)]
                     for y in range(self.height)]

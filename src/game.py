@@ -129,9 +129,14 @@ class Game:
         for y in range(self.grid.height):
             for x in range(self.grid.width):
                 cell = self.grid.grid[y][x]
-                color = self.get_cell_color(cell, (x, y))
+                cell_color, env_color = self.colorize(cell, (x, y))
+
                 rect = (x * self.cell_size, y * self.cell_size, self.cell_size - 1, self.cell_size - 1)
-                pygame.draw.rect(self.screen, color, rect)
+                pygame.draw.rect(self.screen, env_color, rect)
+
+                if not self.grid.rules.is_considered_empty(cell.state):
+                    center = (x * self.cell_size + self.cell_size/2, y * self.cell_size + self.cell_size/2)
+                    pygame.draw.circle(self.screen, cell_color, center, self.cell_size/2.5)
 
         # Drawing grid
         for x in range(self.grid.width + 1):
@@ -154,14 +159,26 @@ class Game:
         pygame_widgets.update(events)
         pygame.display.update()
 
-    def get_cell_color(self, cell: Cell, pos: Position) -> Color:
+    def colorize(self, cell: Cell, pos: Position) -> tuple[Color, Color]:
         """Returns the cell color according rules."""
+        mouse_pos = pygame.mouse.get_pos()
+        hover_pos = (mouse_pos[0] // self.cell_size, mouse_pos[1] // self.cell_size)
+        is_hover = pos == hover_pos
+
+        cell_color = self.grid.rules.colorize_cell(cell.state, is_hover)
+        env_color = self.grid.rules.colorize_env(cell.environment_state, is_hover)
+
+        return (cell_color, env_color)
+
+    def get_env_color(self, env: Cell, pos: Position) -> Color:
+        """Returns the color of given environment according rules."""
         mouse_pos = pygame.mouse.get_pos()
         hover_pos = (mouse_pos[0] // self.cell_size, mouse_pos[1] // self.cell_size)
 
         hover = pos == hover_pos
 
-        return self.grid.rules.cell_colour(cell.state, cell.environment_state, hover)
+        return self.grid.rules.env_colour(cell.state, hover)
+
 
     def run(self):
         """Game's mainloop."""
