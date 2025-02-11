@@ -50,6 +50,7 @@ class GameOfLifeState(Enum):
 class EnvironmentState(Enum):
     EMPTY = 0
     NUTRIMENTS = 1
+    VEIN = 2
 
 class GameOfLife:
     """Game of life rules."""

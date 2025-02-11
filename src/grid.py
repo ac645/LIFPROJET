@@ -4,7 +4,7 @@ import random
 from .cell import Cell
 from .direction import Direction
 from .statistics import SaveManager, StatisticsManager
-from .rules import Rules
+from .rules import Rules, EnvironmentState
 from .types import Neighbours
 
 
@@ -20,9 +20,11 @@ class Grid:
         for (x, y), state in rules.spawn:
             self.grid[y][x].state = state
 
+        # Fill some empty cells with nutriments
         for y in range(self.height):
             for x in range(self.width):
-                self.grid[y][x].environment_state = rules.set_food()
+                if self.grid[y][x].environment_state == EnvironmentState.EMPTY:
+                    self.grid[y][x].environment_state = rules.set_food()
 
         self.paused = False
 
