@@ -1,7 +1,46 @@
+"""Encapsulate rules. Rules are essentially ."""
+
 from enum import Enum, EnumType
 import random
 
-from .types import Color, Neighbours
+from .types import Color, Neighbours, Position
+
+
+class Rules:
+    @property
+    def states(self) -> EnumType:
+        """Must return all states that a cell can have."""
+        ...
+
+    @property
+    def spawn(self) -> list[Position, Enum]:
+        """Default grid configuration (can be an empty list)."""
+        ...
+
+    @property
+    def weights(self) -> list[int]:
+        """Returns the weights associated with states."""
+        ...
+
+    def on_left_click(self) -> Enum:
+        """Give a state to a cell when the left mouse button is clicked."""
+        ...
+
+    def on_right_click(self) -> Enum:
+        """Give a state to a cell when the right mouse button is clicked."""
+        ...
+
+    def cell_color(state: Enum, hover: bool) -> Color:
+        """Colours a cell depending of its state and hover status."""
+        ...
+
+    def apply_rules(self, current_state: Enum, neighbours: Neighbours) -> Enum:
+        """Give the next cell's state according its neighbourhood"""
+        ...
+
+
+def count(state: Enum, neighbours: Neighbours) -> int:
+    return sum(1 for neighbour in neighbours.values() if neighbour.state == state)
 
 
 class GameOfLifeState(Enum):
@@ -13,7 +52,9 @@ class EnvironmentState(Enum):
     NUTRIMENTS = 1
 
 class GameOfLife:
-    def __init__(self, *, survival: int, birth: int, richness: int):
+    """Game of life rules."""
+
+    def __init__(self, *, survival: tuple[int, ...], birth: tuple[int, ...], richness: int):
         self.survival = survival
         self.birth = birth
         self.richness = richness
@@ -23,7 +64,11 @@ class GameOfLife:
         return GameOfLifeState
 
     @property
-    def spawn(self) -> list[tuple[int, int], Enum]:
+    def weights(self) -> list[int]:
+        return [0.5, 0.5]
+
+    @property
+    def spawn(self) -> list[Position, Enum]:
         glider = [(1, 0), (2, 1), (0, 2), (1, 2), (2, 2)]
 
         return [(coords, GameOfLifeState.ALIVE) for coords in glider]
@@ -77,6 +122,18 @@ class GameOfLife:
             case (GameOfLifeState.DEAD, EnvironmentState.NUTRIMENTS, False):
                 return (150, 150, 200)
 
+    def apply_rules(self, current_state: Enum, neighbours: Neighbours) -> Enum:
+        alive_count = count(GameOfLifeState.ALIVE, neighbours)
+
+        if current_state == GameOfLifeState.ALIVE:
+            return (GameOfLifeState.ALIVE
+                    if alive_count in self.survival
+                    else GameOfLifeState.DEAD)
+        else:
+            return (GameOfLifeState.ALIVE
+                    if alive_count in self.birth
+                    else GameOfLifeState.DEAD)
+
 
 class ClassicGameOfLife(GameOfLife):
     def __init__(self):
@@ -96,3 +153,77 @@ class SurvivalOfTheEnvironment(GameOfLife):
     def __init__(self):
         super().__init__(survival=(2, 3), birth=(3, ), richness=30)
 
+
+class States(Enum):
+    DEAD = 0 # Valeur par défaut
+    CANCER = 1
+    HEALTHY = 2
+    IMMUNE = 3
+
+
+class SquidGame:
+    def __init__(self):...
+
+    @property
+    def states(self) -> EnumType:
+        return States
+
+    @property
+    def weights(self) -> list[int]:
+        return [5, 50, 35, 10]
+
+    @property
+    def spawn(self) :
+        return []
+
+    def on_left_click(self) -> Enum:
+        return States.HEALTHY
+
+    def on_right_click(self) -> Enum:
+        return States.CANCER
+
+    def cell_color(self, state: Enum, _: bool) -> Color:
+        match state:
+            case States.DEAD:
+                return (255, 255, 255)
+            case States.CANCER:
+                return (0, 0, 0)
+            case States.HEALTHY:
+                return (0, 255, 0)
+            case States.IMMUNE:
+                return (0, 0, 255)
+
+    def apply_rules(self, current_state: Enum, neighbours: Neighbours) -> Enum:
+        cancer_count = count(States.CANCER, neighbours)
+        healthy_count = count(States.HEALTHY, neighbours)
+        immune_count = count(States.IMMUNE, neighbours)
+
+        match current_state:
+            case States.HEALTHY:
+                if cancer_count > 3:
+                    return States.CANCER
+                elif healthy_count > 6:
+                    return States.IMMUNE
+                else:
+                    return States.HEALTHY
+            case States.CANCER:
+                if immune_count >= 1 or cancer_count >= 3:
+                    return States.DEAD
+                else:
+                    return States.CANCER
+            case States.DEAD:
+                if cancer_count >= 5:
+                    return States.CANCER
+                elif healthy_count >= 4:
+                    return States.HEALTHY
+                else:
+                    return States.DEAD
+            case States.IMMUNE:
+                if healthy_count >= 5:
+                    return States.DEAD
+                elif cancer_count >= 5:
+                    return States.HEALTHY
+                elif immune_count >= 5:
+                    return States.DEAD
+                else:
+                    return States.IMMUNE
