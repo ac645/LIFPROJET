@@ -16,9 +16,10 @@ class Grid:
         self.rules = rules
 
         self.reset()
-
-        for (x, y), states in rules.spawn:
-            (self.grid[y][x].state, self.grid[y][x].environment_state) = states
+        
+        cells_dict = rules.spawn
+        for x, y in cells_dict:
+            (self.grid[y][x].state, self.grid[y][x].environment_state) = cells_dict[(x, y)]
 
         self.paused = False
 
