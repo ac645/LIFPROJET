@@ -7,9 +7,22 @@ from .types import Color, Neighbours, Position
 
 
 class Rules:
+    def is_considered_empty(self, state: Enum) -> bool:
+        ...
+
     @property
     def states(self) -> EnumType:
         """Must return all states that a cell can have."""
+        ...
+
+    @property
+    def env_states(self) -> EnumType:
+        """Must return all states that environment can have."""
+        ...
+
+    @property
+    def weights(self) -> list[int]:
+        """Returns the weights associated with states."""
         ...
 
     @property
@@ -18,8 +31,7 @@ class Rules:
         ...
 
     @property
-    def weights(self) -> list[int]:
-        """Returns the weights associated with states."""
+    def spawn_food(self) -> Enum:
         ...
 
     def on_left_click(self) -> Enum:
@@ -30,7 +42,10 @@ class Rules:
         """Give a state to a cell when the right mouse button is clicked."""
         ...
 
-    def cell_color(state: Enum, hover: bool) -> Color:
+    def colorize_cell(state: Enum, hover: bool) -> Color:
+        ...
+
+    def colorize_env(env_state: Enum, hover: bool) -> Color:
         """Colours a cell depending of its state and hover status."""
         ...
 
@@ -44,24 +59,31 @@ def count(state: Enum, neighbours: Neighbours) -> int:
 
 
 class GameOfLifeState(Enum):
-    DEAD = 0
+    DEAD = 0 # Valeur par défaut
     ALIVE = 1
 
+class EnvironmentState(Enum):
+    EMPTY = 0
+    NUTRIMENTS = 1
 
 class GameOfLife:
     """Game of life rules."""
 
-    def __init__(self, *, survival: tuple[int, ...], birth: tuple[int, ...]):
+    def __init__(self, *, survival: tuple[int, ...], birth: tuple[int, ...], richness: int):
         self.survival = survival
         self.birth = birth
+        self.richness = richness
 
-    @property
-    def default_state(self) -> Enum:
-        return list(self.states)[0] 
+    def is_considered_empty(self, state: Enum) -> bool:
+        return state == GameOfLifeState.DEAD
 
     @property
     def states(self) -> EnumType:
         return GameOfLifeState
+
+    @property
+    def env_state(self) -> EnumType:
+        return EnvironmentState
 
     @property
     def weights(self) -> list[int]:
@@ -73,14 +95,33 @@ class GameOfLife:
 
         return [(coords, GameOfLifeState.ALIVE) for coords in glider]
 
+    def spawn_food(self) -> Enum:
+        if random.randint(1, 100) <= self.richness:
+            return EnvironmentState.NUTRIMENTS
+        else:
+            return EnvironmentState.EMPTY
+
     def on_left_click(self) -> Enum:
         return GameOfLifeState.ALIVE
 
     def on_right_click(self) -> Enum:
         return GameOfLifeState.DEAD
 
-    def cell_color(self, state: Enum, hover: bool) -> Color:
-        match (state, hover):
+    def apply_rules(self, current_state: Enum, neighbours: Neighbours) -> Enum:
+        alive_count = sum(1 for neighbour in neighbours.values()
+                              if neighbour.state == GameOfLifeState.ALIVE)
+
+        if current_state == GameOfLifeState.ALIVE:
+            return (GameOfLifeState.ALIVE
+                    if alive_count in self.survival
+                    else GameOfLifeState.DEAD)
+        else:
+            return (GameOfLifeState.ALIVE
+                    if alive_count in self.birth
+                    else GameOfLifeState.DEAD)
+
+    def colorize_cell(self, cell_state: Enum, hover: bool) -> Color:
+        match (cell_state, hover):
             case (GameOfLifeState.ALIVE, True):
                 return  (0, 150, 0)
             case (GameOfLifeState.ALIVE, False):
@@ -89,6 +130,17 @@ class GameOfLife:
                 return (200, 200, 200)
             case (GameOfLifeState.DEAD, False):
                 return (255, 255, 255)
+
+    def colorize_env(self, env_state : Enum, hover: bool) -> Color:
+        match (env_state, hover):
+            case (EnvironmentState.EMPTY, True):
+                return  (200, 200, 200)
+            case (EnvironmentState.EMPTY, False):
+                return (255, 255, 255)
+            case (EnvironmentState.NUTRIMENTS, True):
+                return (0, 220, 150)
+            case (EnvironmentState.NUTRIMENTS, False):
+                return (0, 120, 50)
 
     def apply_rules(self, current_state: Enum, neighbours: Neighbours) -> Enum:
         alive_count = count(GameOfLifeState.ALIVE, neighbours)
@@ -105,36 +157,52 @@ class GameOfLife:
 
 class ClassicGameOfLife(GameOfLife):
     def __init__(self):
-        super().__init__(survival=(2, 3), birth=(3, ))
+        super().__init__(survival=(2, 3), birth=(3, ), richness=0)
 
 
 class HighLife(GameOfLife):
     def __init__(self):
-        super().__init__(survival=(2, 3), birth=(3, 6))
+        super().__init__(survival=(2, 3), birth=(3, 6), richness=0)
 
 
 class DayAndNight(GameOfLife):
     def __init__(self):
-        super().__init__(survival=(3, 4, 6, 7, 8), birth=(3, 6, 7, 8))
+        super().__init__(survival=(3, 4, 6, 7, 8), birth=(3, 6, 7, 8), richness=0)
+
+class SurvivalOfTheEnvironment(GameOfLife):
+    def __init__(self):
+        super().__init__(survival=(2, 3), birth=(3, ), richness=30)
 
 
 class States(Enum):
-    DEAD = 0
+    DEAD = 0 # Valeur par défaut
     CANCER = 1
     HEALTHY = 2
     IMMUNE = 3
 
 
 class SquidGame:
-    def __init__(self):...
+    def __init__(self):
+        ...
+
+    def is_considered_empty(self, state: Enum) -> bool:
+        return state == GameOfLifeState.DEAD
 
     @property
     def states(self) -> EnumType:
         return States
-    
+
+    @property
+    def env_states(self) -> EnumType:
+        return EnvironmentState
+
     @property
     def default_state(self) -> Enum:
         return list(self.states)[0]
+    
+    @property
+    def default_environment_state(self) -> Enum:
+        return list(self.env_states)[0]
 
     @property
     def weights(self) -> list[int]:
@@ -160,6 +228,30 @@ class SquidGame:
                 return (0, 255, 0)
             case States.IMMUNE:
                 return (0, 0, 255)
+            
+    def colorize_cell(self, cell_state: Enum, hover: bool) -> Color:
+        match cell_state:
+            case States.DEAD:
+                return (200, 200, 200) if hover else (255, 255, 255)
+            case States.CANCER:
+                return (50, 50, 50) if hover else (0, 0, 0)
+            case States.HEALTHY:
+                return (0, 150, 0) if hover else (0, 255, 0)
+            case States.IMMUNE:
+                return (0, 0, 150) if hover else (0, 0, 255)
+            case _:
+                return (128, 128, 128)
+
+    def colorize_env(self, env_state : Enum, hover: bool) -> Color:
+        match (env_state, hover):
+            case (EnvironmentState.EMPTY, True):
+                return  (200, 200, 200)
+            case (EnvironmentState.EMPTY, False):
+                return (255, 255, 255)
+            case (EnvironmentState.NUTRIMENTS, True):
+                return (0, 220, 150)
+            case (EnvironmentState.NUTRIMENTS, False):
+                return (0, 120, 50)
 
     def apply_rules(self, current_state: Enum, neighbours: Neighbours) -> Enum:
         cancer_count = count(States.CANCER, neighbours)
