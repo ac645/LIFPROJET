@@ -1,9 +1,10 @@
 """Encapsulate rules. Rules are essentially ."""
-
 from enum import Enum, EnumType
 import random
 
 from .types import Color, Neighbours, Position
+from .veins import Veins
+from .states import GameOfLifeState, EnvironmentState
 
 
 class Rules:
@@ -31,8 +32,15 @@ class Rules:
         ...
 
     @property
-    def spawn_food(self) -> Enum:
+    def spawn_food(self, already_setted_cell : dict):
+        """Give certain cells the Nutritious state"""
         ...
+
+    @property
+    def spawn_veins(self, already_setted_cell : dict):
+        """Give certain cells the vein state"""
+        ...
+
 
     def on_left_click(self) -> Enum:
         """Give a state to a cell when the left mouse button is clicked."""
@@ -58,22 +66,16 @@ def count(state: Enum, neighbours: Neighbours) -> int:
     return sum(1 for neighbour in neighbours.values() if neighbour.state == state)
 
 
-class GameOfLifeState(Enum):
-    DEAD = 0 # Valeur par défaut
-    ALIVE = 1
-
-class EnvironmentState(Enum):
-    EMPTY = 0
-    NUTRIMENTS = 1
-    VEIN = 2
-
 class GameOfLife:
     """Game of life rules."""
 
-    def __init__(self, *, survival: tuple[int, ...], birth: tuple[int, ...], richness: int):
+    def __init__(self, *, survival: tuple[int, ...], birth: tuple[int, ...], richness: int,  expand: int, divide: int, vein_ressources: int):
         self.survival = survival
         self.birth = birth
         self.richness = richness
+        self.expand = expand
+        self.divide = divide
+        self.vein_ressources = vein_ressources
 
     def is_considered_empty(self, state: Enum) -> bool:
         return state == GameOfLifeState.DEAD
@@ -99,10 +101,11 @@ class GameOfLife:
                     (1, 2): [GameOfLifeState.ALIVE, EnvironmentState.EMPTY], 
                     (2, 2): [GameOfLifeState.ALIVE, EnvironmentState.EMPTY]
                 }
-        self.spawn_food(glider)         
+        self.spawn_food(glider)
+        self.spawn_veins(glider)         
         return glider                       
 
-    def spawn_food(self, already_setted_cell):
+    def spawn_food(self, already_setted_cell : dict):
         while self.richness > 0:
             (x, y) = (random.randint(0,20), random.randint(0,20))
             if (x, y) not in already_setted_cell:
@@ -111,6 +114,9 @@ class GameOfLife:
             else:
                 if already_setted_cell[(x, y)][1] == EnvironmentState.EMPTY:
                     already_setted_cell[(x, y)][1] == EnvironmentState.NUTRIMENTS
+
+    def spawn_veins(self, already_setted_cell : dict):
+        Veins.create_vein(self, (5,5), 15, already_setted_cell)
 
     def on_left_click(self) -> Enum:
         return GameOfLifeState.ALIVE
@@ -186,7 +192,7 @@ class DayAndNight(GameOfLife):
 
 class SurvivalOfTheEnvironment(GameOfLife):
     def __init__(self):
-        super().__init__(survival=(2, 3), birth=(3, ), richness=80)
+        super().__init__(survival=(2, 3), birth=(3, ), richness=80, expand=80, divide=15, vein_ressources = 15)
 
 
 class States(Enum):
