@@ -12,4 +12,8 @@ class Veins:
     def create_vein(self, current_cell : tuple[int, int]):
         dice_roll = rnd.randint(1, 100)
         if dice_roll <= self.expand:
-                
+            return
+        elif dice_roll <= self.divide:
+            return    
+        elif dice_roll <= self.stop:
+            return

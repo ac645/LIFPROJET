@@ -91,27 +91,26 @@ class GameOfLife:
         return [0.5, 0.5]
 
     @property
-    def spawn(self) -> list[Position, list[Enum]]:
-        glider = [
-                    ((1, 0), [GameOfLifeState.ALIVE, EnvironmentState.EMPTY]), 
-                    ((2, 1), [GameOfLifeState.ALIVE, EnvironmentState.EMPTY]), 
-                    ((0, 2), [GameOfLifeState.ALIVE, EnvironmentState.EMPTY]), 
-                    ((1, 2), [GameOfLifeState.ALIVE, EnvironmentState.EMPTY]), 
-                    ((2, 2), [GameOfLifeState.ALIVE, EnvironmentState.EMPTY])
-                 ]
-        glider += self.spawn_food()         # TODO Corriger bug où si il y a superposition alors le glider ne spawn pas (comparaison
-        print(glider[0][0])
-        return glider                       # puis garder les superpositions
+    def spawn(self) -> dict[Position, list[Enum]]:
+        glider = {
+                    (1, 0): [GameOfLifeState.ALIVE, EnvironmentState.EMPTY], 
+                    (2, 1): [GameOfLifeState.ALIVE, EnvironmentState.EMPTY], 
+                    (0, 2): [GameOfLifeState.ALIVE, EnvironmentState.EMPTY], 
+                    (1, 2): [GameOfLifeState.ALIVE, EnvironmentState.EMPTY], 
+                    (2, 2): [GameOfLifeState.ALIVE, EnvironmentState.EMPTY]
+                }
+        self.spawn_food(glider)         
+        return glider                       
 
-    def spawn_food(self) -> Enum:
-        self.nutritious_cells = []
+    def spawn_food(self, already_setted_cell):
         while self.richness > 0:
             (x, y) = (random.randint(0,20), random.randint(0,20))
-            if (x, y) not in self.nutritious_cells:
-                self.nutritious_cells.append(((x, y), [GameOfLifeState.DEAD, EnvironmentState.NUTRIMENTS]))
+            if (x, y) not in already_setted_cell:
+                already_setted_cell[(x, y)] = [GameOfLifeState.DEAD, EnvironmentState.NUTRIMENTS]
                 self.richness -= 1
-        
-        return self.nutritious_cells
+            else:
+                if already_setted_cell[(x, y)][1] == EnvironmentState.EMPTY:
+                    already_setted_cell[(x, y)][1] == EnvironmentState.NUTRIMENTS
 
     def on_left_click(self) -> Enum:
         return GameOfLifeState.ALIVE
