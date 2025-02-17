@@ -68,51 +68,55 @@ class Game:
             if event.type == pygame.QUIT:
                 self.running = False
 
-            # Mouse handling.
-            if event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEMOTION):
-                mouse_pos = pygame.mouse.get_pos()
-                self.handle_grid_interaction()
-                if event.type == pygame.MOUSEBUTTONDOWN:
-                    self.handle_button_clicks(mouse_pos)
+            match event.type:
+                # Mouse handling.
+                case pygame.MOUSEBUTTONDOWN | pygame.MOUSEMOTION:
+                    mouse_pos = pygame.mouse.get_pos()
+                    self.handle_grid_interaction()
 
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 3:
-                self.dragging = True
-                self.last_mouse_pos = pygame.mouse.get_pos()
+                    if event.type == pygame.MOUSEBUTTONDOWN:
+                        self.handle_button_clicks(mouse_pos)
 
-            if event.type == pygame.MOUSEBUTTONUP and event.button == 3:
-                self.dragging = False
+                case pygame.MOUSEBUTTONDOWN if event.button == 3:
+                    self.dragging = True
+                    self.last_mouse_pos = pygame.mouse.get_pos()
+                case pygame.MOUSEBUTTONUP if event.button == 3:
+                    self.dragging = False
 
-            if event.type == pygame.MOUSEMOTION and self.dragging:
-                dx = (event.pos[0] - self.last_mouse_pos[0]) / self.cell_size
-                dy = (event.pos[1] - self.last_mouse_pos[1]) / self.cell_size
-                self.camera_x -= dx
-                self.camera_y -= dy
-                self.last_mouse_pos = event.pos
+                # Zoom handling.
+                case pygame.MOUSEMOTION if self.dragging:
+                    dx = (event.pos[0] - self.last_mouse_pos[0]) / self.cell_size
+                    dy = (event.pos[1] - self.last_mouse_pos[1]) / self.cell_size
+                    self.camera_x -= dx
+                    self.camera_y -= dy
+                    self.last_mouse_pos = event.pos
+                case pygame.MOUSEWHEEL:
+                    old_zoom = self.zoom
+                    self.zoom = max(0.5, min(2.0, self.zoom + event.y * 0.1))
+                    mouse_x, mouse_y = pygame.mouse.get_pos()
+                    self.camera_x += mouse_x / (self.cell_size * old_zoom) - mouse_x / (self.cell_size * self.zoom)
+                    self.camera_y += mouse_y / (self.cell_size * old_zoom) - mouse_y / (self.cell_size * self.zoom)
+                    self.cell_size = int(20 * self.zoom)
 
-            if event.type == pygame.MOUSEWHEEL:
-                old_zoom = self.zoom
-                self.zoom = max(0.5, min(2.0, self.zoom + event.y * 0.1))
-                mouse_x, mouse_y = pygame.mouse.get_pos()
-                self.camera_x += mouse_x / (self.cell_size * old_zoom) - mouse_x / (self.cell_size * self.zoom)
-                self.camera_y += mouse_y / (self.cell_size * old_zoom) - mouse_y / (self.cell_size * self.zoom)
-                self.cell_size = int(20 * self.zoom)
+                # Keyboard handling.
+                case pygame.KEYDOWN:
+                    match event.key:
+                        case pygame.K_UP:
+                            self.camera_y -= move_speed
+                        case pygame.K_DOWN:
+                            self.camera_y += move_speed
+                        case pygame.K_LEFT:
+                            self.camera_x -= move_speed
+                        case pygame.K_RIGHT:
+                            self.camera_x += move_speed
 
-            # Keyboard handling.
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_UP:
-                    self.camera_y -= move_speed
-                elif event.key == pygame.K_DOWN:
-                    self.camera_y += move_speed
-                elif event.key == pygame.K_LEFT:
-                    self.camera_x -= move_speed
-                elif event.key == pygame.K_RIGHT:
-                    self.camera_x += move_speed
-                elif event.key == pygame.K_d:
-                    self.debug_mode = not self.debug_mode
-                elif event.mod & pygame.KMOD_CTRL and event.unicode == "=":
-                    self.simulation_interval = max(50, self.simulation_interval - 50)
-                elif event.mod & pygame.KMOD_CTRL and event.unicode == "-":
-                    self.simulation_interval += 50
+                        case pygame.K_d:
+                            self.debug_mode = not self.debug_mode
+
+                        case pygame.K_EQUALS if event.mod & pygame.KMOD_CTRL:
+                            self.simulation_interval = max(50, self.simulation_interval - 50)
+                        case pygame.K_MINUS if event.mod & pygame.KMOD_CTRL:
+                            self.simulation_interval += 50
 
     def handle_grid_interaction(self) -> None:
         """Handles mouse click on grid."""
