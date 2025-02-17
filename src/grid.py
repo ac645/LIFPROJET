@@ -74,22 +74,22 @@ class Grid:
         if self.record_history:
             self.history.append(copy.deepcopy(self.cells))
                 
-    def populate_random(self, camera_x: float, camera_y: float, screen_width: int, screen_height: int, cell_size: int) -> None:
-        """Populates grid with random cell and environment state."""
-        cols = screen_width // cell_size + 1
-        rows = screen_height // cell_size + 1
+    def populate_random(self, camera_x: float, camera_y: float, base_width: int, base_height: int, cell_size: int) -> None:
+        """Populates grid with random cell and environment state centered on the visible area."""
+        cols = base_width // cell_size
+        rows = base_height // cell_size
         
-        start_x = int(camera_x - cols/2)
-        end_x = int(camera_x + cols/2)
-        start_y = int(camera_y - rows/2)
-        end_y = int(camera_y + rows/2)
+        start_x = int(camera_x)
+        end_x = int(camera_x + cols)
+        start_y = int(camera_y)
+        end_y = int(camera_y + rows)
 
         for y in range(start_y, end_y):
             for x in range(start_x, end_x):
                 if random.random() < 0.3: 
-                    random_state = random.choices(list(self.rules.states), weights=self.rules.weights)[0]
-                    random_env_state = random.choice(list(self.rules.env_states))
-                    self.cells[(x, y)] = Cell(x, y, random_state, random_env_state)
+                    cell_state = random.choices(list(self.rules.states), weights=self.rules.weights)[0]
+                    env_state = random.choice(list(self.rules.env_states))
+                    self.cells[(x, y)] = Cell(x, y, cell_state, env_state)
 
     def reset(self) -> None:
         """Resets grid to its default state."""

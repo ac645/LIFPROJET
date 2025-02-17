@@ -131,8 +131,8 @@ class Game:
             self.grid.populate_random(
                 self.camera_x,
                 self.camera_y,
-                self.screen_width,
-                self.screen_height,
+                self.base_width,
+                self.base_height,
                 self.cell_size
             )
         elif self.buttons['record'].contains(x, y):
@@ -197,15 +197,6 @@ class Game:
 
         pygame_widgets.update(events)
         pygame.display.update()
-
-    def get_cell_color(self, cell: Cell, pos: Position) -> Color:
-        """Returns the cell color according rules."""
-        mouse_pos = pygame.mouse.get_pos()
-        hover_pos = (mouse_pos[0] // self.cell_size, mouse_pos[1] // self.cell_size)
-
-        hover = pos == hover_pos
-
-        return self.grid.rules.cell_color(cell.state, hover)
 
     def run(self):
         """Game's mainloop."""
