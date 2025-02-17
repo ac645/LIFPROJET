@@ -14,7 +14,7 @@ def key_name(state: Enum):
 
 
 class StatisticsManager:
-    """Output useful statistics for each iteration of game."""
+    """Output useful statistics in CSV for each iteration of game."""
 
     def __init__(self, cycle: int, states: EnumType):
         self.cycle = cycle
@@ -24,10 +24,10 @@ class StatisticsManager:
     def compute(self, grid: Grid) -> dict[str, int]:
         """Returns a dict object from a grid."""
         stats = self.stats_fabric()
-        for y in range(len(grid)):
-            for x in range(len(grid[0])):
-                key = key_name(grid[y][x].state)
-                setattr(stats, key, getattr(stats, key) + 1)
+
+        for (x, y), cell in grid.items():
+            key = key_name(cell.state)
+            setattr(stats, key, getattr(stats, key) + 1)
 
         return stats
 
@@ -59,13 +59,10 @@ class SaveManager:
     def serialize(self, filename: str, grid) -> None:
         """Write statistics in JSON format in given filename computed on grid."""
         dct = {}
-        dct["width"] = grid.width
-        dct["height"] = grid.height
         dct["cycles"] = len(grid.history)
-        dct["iterations"] = [
-            [[grid.grid[y][x].state for x in range(grid.width)]
-                for y in range(grid.height)]
-                    for iteration in grid.history]
+        dct["iterations"] = [[{"x": x, "y": y, "state": cell.state.name}
+                                for (x, y), cell in grid.cells.items()]
+                                    for iteration in grid.history]
 
         with open(filename, "w") as f:
             f.write(json.dumps(dct))

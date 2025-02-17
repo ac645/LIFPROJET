@@ -1,4 +1,5 @@
 import copy
+from pathlib import Path
 import random
 
 from .cell import Cell
@@ -6,6 +7,19 @@ from .direction import Direction
 from .statistics import SaveManager, StatisticsManager
 from .rules import Rules
 from .types import Neighbours
+
+
+def generate_suitable_filename(base_fname: str):
+    fname = Path(f"./{base_fname}")
+
+    iteration = 1
+    while True:
+        if fname.exists():
+            fname = Path(f"./{fname.stem}({iteration}){fname.suffix}")
+        else:
+            return fname
+
+        iteration += 1
 
 
 class Grid:
@@ -28,10 +42,11 @@ class Grid:
         """Sets record mode on."""
         self.record_history = True
 
-    def record_off(self, filename : str) -> None:
+    def record_off(self) -> None:
         """Sets record mode off."""
         self.record_history = False
-        self.stats.write(filename, self)
+        self.stats.write(generate_suitable_filename("export.csv"), self)
+        self.save.serialize(generate_suitable_filename("save.json"), self)
 
     def get_neighbourhood(self, x: int, y: int) -> Neighbours:
         """Gets grid neighbourhood for given cell."""

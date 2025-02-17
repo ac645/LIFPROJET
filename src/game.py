@@ -6,6 +6,7 @@ from .cell import Cell
 from .grid import Grid
 from .types import Color, Position
 
+
 class Game:
     """Graphic interface using Pygame with colored environment and an infinite grid."""
 
@@ -138,8 +139,7 @@ class Game:
             )
         elif self.buttons['record'].contains(x, y):
             if self.grid.record_history:
-                # TODO: handle filename with same name
-                self.grid.record_off("export.csv")
+                self.grid.record_off()
             else:
                 self.grid.record_on()
 

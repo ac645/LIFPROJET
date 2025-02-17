@@ -6,4 +6,4 @@ from .cell import Cell
 Position = tuple[int, int]
 Color = tuple[int, int, int]
 Neighbours = dict[Enum, Cell]
-Grid = list[list[Cell]]
+Grid = dict[Position, Cell]

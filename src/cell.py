@@ -1,5 +1,6 @@
 from enum import Enum
 
+
 class Cell:
     """Encapsulate a cell with state and environment."""
     def __init__(self, x: int, y: int, state: Enum, environment_state: Enum):
