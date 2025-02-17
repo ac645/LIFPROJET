@@ -24,9 +24,6 @@ class Grid:
         self.save = SaveManager()
         self.stats = StatisticsManager(self.cycle, self.rules.states)
 
-    def __repr__(self) -> str:
-        return "".join("\n".join(column for column in self.grid))
-
     def record_on(self) -> None:
         """Sets record mode on."""
         self.record_history = True
@@ -47,38 +44,40 @@ class Grid:
             if cell is None:
                 cell = Cell(new_x, new_y, self.rules.default_state, self.rules.default_environment_state)
             neighbourhood[direction] = cell
+
         return neighbourhood
 
     def update(self) -> None:
         """Updates the grid."""
         next_cells = {}
         positions_to_evaluate = set()
-        
+
         for (x, y) in self.cells.keys():
             positions_to_evaluate.add((x, y))
-            for direction in Direction:
-                d_y, d_x = direction.get_coordinates()
+            for dir in Direction:
+                d_y, d_x = dir.get_coordinates()
                 positions_to_evaluate.add((x + d_x, y + d_y))
-        
+
         for pos in positions_to_evaluate:
             x, y = pos
-            current_cell = self.cells.get((x, y), Cell(x, y, self.rules.default_state, self.rules.default_environment_state))
+            default_cell = Cell(x, y, self.rules.default_state, self.rules.default_environment_state)
+            current_cell = self.cells.get((x, y), default_cell)
             neighbours = self.get_neighbourhood(x, y)
             new_state = self.rules.apply_rules(current_cell.state, neighbours)
             if new_state != self.rules.default_state:
                 next_cells[(x, y)] = Cell(x, y, new_state, current_cell.environment_state)
-        
+
         self.cells = next_cells
         self.cycle += 1
 
         if self.record_history:
             self.history.append(copy.deepcopy(self.cells))
-                
+
     def populate_random(self, camera_x: float, camera_y: float, base_width: int, base_height: int, cell_size: int) -> None:
         """Populates grid with random cell and environment state centered on the visible area."""
         cols = base_width // cell_size
         rows = base_height // cell_size
-        
+
         start_x = int(camera_x)
         end_x = int(camera_x + cols)
         start_y = int(camera_y)
@@ -86,7 +85,7 @@ class Grid:
 
         for y in range(start_y, end_y):
             for x in range(start_x, end_x):
-                if random.random() < 0.3: 
+                if random.random() < 0.3:
                     cell_state = random.choices(list(self.rules.states), weights=self.rules.weights)[0]
                     env_state = random.choice(list(self.rules.env_states))
                     self.cells[(x, y)] = Cell(x, y, cell_state, env_state)
@@ -94,6 +93,8 @@ class Grid:
     def reset(self) -> None:
         """Resets grid to its default state."""
         self.cells.clear()
+
         for (x, y), state in self.rules.spawn:
             self.cells[(x, y)] = Cell(x, y, state, self.rules.default_environment_state)
+
         self.cycle = 0

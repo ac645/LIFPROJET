@@ -8,7 +8,7 @@ from .types import Color, Position
 
 class Game:
     """Graphic interface using Pygame with colored environment and an infinite grid."""
-    
+
     def __init__(self, grid: Grid, simulation_fps=10):
         self.grid = grid
         self.cell_size = 20
@@ -60,7 +60,7 @@ class Game:
     def handle_events(self, events) -> None:
         """Handles and dispatchs events."""
         keys = pygame.key.get_pressed()
-        move_speed = 1 
+        move_speed = 1
 
         if keys[pygame.K_z]: self.camera_y -= move_speed
         if keys[pygame.K_s]: self.camera_y += move_speed
@@ -104,14 +104,14 @@ class Game:
                 self.camera_x += mouse_x / (self.cell_size * old_zoom) - mouse_x / (self.cell_size * self.zoom)
                 self.camera_y += mouse_y / (self.cell_size * old_zoom) - mouse_y / (self.cell_size * self.zoom)
                 self.cell_size = int(20 * self.zoom)
-    
+
     def handle_grid_interaction(self) -> None:
         """Handles mouse click on grid."""
         if pygame.mouse.get_pressed()[0] or pygame.mouse.get_pressed()[2]:
             mouse_x, mouse_y = pygame.mouse.get_pos()
             grid_x = mouse_x // self.cell_size + self.camera_x
             grid_y = mouse_y // self.cell_size + self.camera_y
-            
+
             new_state = self.grid.rules.on_left_click() if pygame.mouse.get_pressed()[0] else self.grid.rules.on_right_click()
             self.grid.cells[(grid_x, grid_y)] = Cell(grid_x, grid_y, new_state, self.grid.rules.default_environment_state)
 
@@ -121,7 +121,8 @@ class Game:
 
         if self.buttons['pause'].contains(x, y):
             self.grid.paused = not self.grid.paused
-            self.buttons['pause'].setText("Resume" if self.grid.paused else "Pause")
+            label = "Resume" if self.grid.paused else "Pause"
+            self.buttons['pause'].setText(label)
         elif self.buttons['step'].contains(x, y):
             self.grid.update()
             self.grid.paused = True
@@ -142,14 +143,16 @@ class Game:
             else:
                 self.grid.record_on()
 
-            self.buttons['record'].inactiveColour = (0, 255, 0) if self.grid.record_history else (200, 200, 200)
+            record_color = (0, 255, 0) if self.grid.record_history else (200, 200, 200)
+            self.buttons['record'].inactiveColour = record_color
 
-    def update_game(self) -> None:
+    def update(self) -> None:
         """Updates game if its not paused."""
 
         current_time = pygame.time.get_ticks()
         # Simulation update only if interval has elapsed
-        if not self.grid.paused and current_time - self.last_update_time >= self.simulation_interval:
+        if (not self.grid.paused
+           and current_time - self.last_update_time >= self.simulation_interval):
             self.grid.update()
             self.last_update_time = current_time
 
@@ -165,25 +168,37 @@ class Game:
             for x in range(start_x, end_x):
                 screen_x = (x - self.camera_x) * self.cell_size
                 screen_y = (y - self.camera_y) * self.cell_size
-                cell = self.grid.cells.get((x, y), 
-                    Cell(x, y, self.grid.rules.default_state, self.grid.rules.default_environment_state))
+
+                default_cell = Cell(x, y, self.grid.rules.default_state, self.grid.rules.default_environment_state)
+                cell = self.grid.cells.get((x, y), default_cell)
+
                 # Determine hover status
                 mouse_grid_x = int(pygame.mouse.get_pos()[0] / self.cell_size + self.camera_x)
                 mouse_grid_y = int(pygame.mouse.get_pos()[1] / self.cell_size + self.camera_y)
                 is_hover = (x, y) == (mouse_grid_x, mouse_grid_y)
+
                 cell_color = self.grid.rules.colorize_cell(cell.state, is_hover)
                 env_color = self.grid.rules.colorize_env(cell.environment_state, is_hover)
+
                 rect = (screen_x, screen_y, self.cell_size - 1, self.cell_size - 1)
                 pygame.draw.rect(self.screen, env_color, rect)
+
                 if not self.grid.rules.is_considered_empty(cell.state):
                     pygame.draw.circle(self.screen, cell_color, (screen_x + self.cell_size//2, screen_y + self.cell_size//2), int(self.cell_size/2.5))
 
-        for x in range(start_x, end_x+1):
+        for x in range(start_x, end_x + 1):
             screen_x = (x - self.camera_x) * self.cell_size
-            pygame.draw.line(self.screen, (200,200,200), (screen_x, 0), (screen_x, self.base_height))
-        for y in range(start_y, end_y+1):
+            pygame.draw.line(self.screen,
+                             (200, 200, 200),
+                             (screen_x, 0),
+                             (screen_x, self.base_height))
+
+        for y in range(start_y, end_y + 1):
             screen_y = (y - self.camera_y) * self.cell_size
-            pygame.draw.line(self.screen, (200,200,200), (0, screen_y), (self.base_width, screen_y))
+            pygame.draw.line(self.screen,
+                             (200, 200, 200),
+                             (0, screen_y),
+                             (self.base_width, screen_y))
 
         stats = (
             f"Simulation: {1000/self.simulation_interval:.2f} FPS",
@@ -192,7 +207,7 @@ class Game:
         )
         y_position = 400
         for text in stats:
-            self.draw_text(text, (self.screen_width-275, y_position), (0,0,0))
+            self.draw_text(text, (self.screen_width-275, y_position), (0, 0, 0))
             y_position += 30
 
         pygame_widgets.update(events)
@@ -204,7 +219,7 @@ class Game:
             dt = self.clock.tick(self.actual_fps)
             events = pygame.event.get()
             self.handle_events(events)
-            self.update_game()
+            self.update()
             self.render_frame(events)
         pygame.quit()
 
