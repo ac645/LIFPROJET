@@ -21,6 +21,7 @@ class Game:
         self.dragging = False
         self.last_mouse_pos = (0, 0)
         self.zoom = 1.0
+        self.debug_mode = False
 
         # Pygame initialization
         pygame.init()
@@ -63,26 +64,16 @@ class Game:
         keys = pygame.key.get_pressed()
         move_speed = 1
 
-        if keys[pygame.K_z]: self.camera_y -= move_speed
-        if keys[pygame.K_s]: self.camera_y += move_speed
-        if keys[pygame.K_q]: self.camera_x -= move_speed
-        if keys[pygame.K_d]: self.camera_x += move_speed
-
         for event in events:
             if event.type == pygame.QUIT:
                 self.running = False
 
+            # Mouse handling.
             if event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEMOTION):
                 mouse_pos = pygame.mouse.get_pos()
                 self.handle_grid_interaction()
                 if event.type == pygame.MOUSEBUTTONDOWN:
                     self.handle_button_clicks(mouse_pos)
-
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_UP:
-                    self.simulation_interval = max(50, self.simulation_interval - 50)
-                elif event.key == pygame.K_DOWN:
-                    self.simulation_interval += 50
 
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 3:
                 self.dragging = True
@@ -105,6 +96,23 @@ class Game:
                 self.camera_x += mouse_x / (self.cell_size * old_zoom) - mouse_x / (self.cell_size * self.zoom)
                 self.camera_y += mouse_y / (self.cell_size * old_zoom) - mouse_y / (self.cell_size * self.zoom)
                 self.cell_size = int(20 * self.zoom)
+
+            # Keyboard handling.
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_UP:
+                    self.camera_y -= move_speed
+                elif event.key == pygame.K_DOWN:
+                    self.camera_y += move_speed
+                elif event.key == pygame.K_LEFT:
+                    self.camera_x -= move_speed
+                elif event.key == pygame.K_RIGHT:
+                    self.camera_x += move_speed
+                elif event.key == pygame.K_d:
+                    self.debug_mode = not self.debug_mode
+                elif event.mod & pygame.KMOD_CTRL and event.unicode == "=":
+                    self.simulation_interval = max(50, self.simulation_interval - 50)
+                elif event.mod & pygame.KMOD_CTRL and event.unicode == "-":
+                    self.simulation_interval += 50
 
     def handle_grid_interaction(self) -> None:
         """Handles mouse click on grid."""
@@ -156,6 +164,24 @@ class Game:
             self.grid.update()
             self.last_update_time = current_time
 
+    def render_stats(self):
+        stats = (
+            f"Cycle: {self.grid.cycle}",
+        )
+
+        debug_stats = (
+            f"Simulation: {1000/self.simulation_interval:.2f} FPS",
+            f"Rendering: {self.clock.get_fps():.2f} FPS"
+        )
+
+        if self.debug_mode:
+            stats += debug_stats
+
+        for index, text in enumerate(stats):
+            self.draw_text(text,
+                           (self.screen_width - 275, 400 + index*30),
+                           (0, 0, 0))
+
     def render_frame(self, events) -> None:
         """Drawing routine."""
         self.screen.fill((255, 255, 255))
@@ -163,6 +189,9 @@ class Game:
         end_x = int(self.camera_x + self.base_width / self.cell_size) + 1
         start_y = int(self.camera_y)
         end_y = int(self.camera_y + self.base_height / self.cell_size) + 1
+
+        # Draw app name.
+        self.draw_text("Cellz version bêta", (self.base_width + 25, 5), (0, 0, 0))
 
         for y in range(start_y, end_y):
             for x in range(start_x, end_x):
@@ -200,15 +229,7 @@ class Game:
                              (0, screen_y),
                              (self.base_width, screen_y))
 
-        stats = (
-            f"Simulation: {1000/self.simulation_interval:.2f} FPS",
-            f"Rendering: {self.clock.get_fps():.2f} FPS",
-            f"Cycle: {self.grid.cycle}"
-        )
-        y_position = 400
-        for text in stats:
-            self.draw_text(text, (self.screen_width-275, y_position), (0, 0, 0))
-            y_position += 30
+        self.render_stats()
 
         pygame_widgets.update(events)
         pygame.display.update()
