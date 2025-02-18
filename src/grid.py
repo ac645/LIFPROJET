@@ -23,6 +23,8 @@ def generate_suitable_filename(base_fname: str):
 
 
 class Grid:
+    cells_dict = {}
+
     def __init__(self, rules: Rules, record_history: bool=False):
         self.cells = {}  # {(x, y): Cell}
         self.rules = rules
@@ -32,9 +34,8 @@ class Grid:
         self.offset_y = 0
         self.reset()
         
-        cells_dict = rules.spawn
-        for x, y in cells_dict:
-            (self.grid[y][x].state, self.grid[y][x].environment_state) = cells_dict[(x, y)]
+        cells = rules.spawn
+        
 
         self.paused = False
 
@@ -114,8 +115,7 @@ class Grid:
     def reset(self) -> None:
         """Resets grid to its default state."""
         self.cells.clear()
-
-        for (x, y), state in self.rules.spawn:
+        for (x, y), state in self.cells_dict:
             self.cells[(x, y)] = Cell(x, y, state, self.rules.default_environment_state)
 
         self.cycle = 0

@@ -2,7 +2,9 @@ from enum import Enum, EnumType
 
 class GameOfLifeState(Enum):
     DEAD = 0 # Valeur par défaut
-    ALIVE = 1
+    CANCER = 1
+    HEALTHY = 2
+    IMMUNE = 3
 
 class EnvironmentState(Enum):
     EMPTY = 0
