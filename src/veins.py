@@ -42,4 +42,4 @@ class Veins:
             #    known_cells[next_cell] = [GameOfLifeState.DEAD, EnvironmentState.VEIN]
             #    isCellChosen = True
             #elif known_cells[next_cell][1] != EnvironmentState.VEIN:
-            #    known_cells[next_cell][1] = EnvironmentState.VEIN
+            #    known_cells[next_cell][1] = EnvironmentState.VEIN                  

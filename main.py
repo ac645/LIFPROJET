@@ -4,12 +4,7 @@ from src.rules import ClassicGameOfLife, HighLife, DayAndNight, SurvivalOfTheEnv
 
 
 if __name__ == "__main__":
-<<<<<<< HEAD
-    grid = Grid(40, 30, rules=SurvivalOfTheEnvironment())
-=======
-    grid = Grid(rules=SquidGame())
->>>>>>> origin/master
+    grid = Grid(rules=SurvivalOfTheEnvironment())
     game = Game(grid)
 
     game.run()
-        
