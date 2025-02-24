@@ -182,7 +182,8 @@ class Game:
 
         debug_stats = (
             f"Simulation: {1000/self.simulation_interval:.2f} FPS",
-            f"Rendering: {self.clock.get_fps():.2f} FPS"
+            f"Rendering: {self.clock.get_fps():.2f} FPS",
+            f"Cell(s): {len(self.grid.cells)}",
         )
 
         if self.debug_mode:
@@ -209,8 +210,7 @@ class Game:
                 screen_x = (x - self.camera_x) * self.cell_size
                 screen_y = (y - self.camera_y) * self.cell_size
 
-                default_cell = Cell(x, y, self.grid.rules.default_state, self.grid.rules.default_environment_state)
-                cell = self.grid.cells.get((x, y), default_cell)
+                cell = self.grid.get_cell(x, y)
 
                 # Determine hover status
                 mouse_grid_x = int(pygame.mouse.get_pos()[0] / self.cell_size + self.camera_x)

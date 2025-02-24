@@ -1,6 +1,9 @@
 import copy
+import queue
+import os
 from pathlib import Path
 import random
+from threading import Thread
 
 from .cell import Cell
 from .direction import Direction
@@ -48,6 +51,12 @@ class Grid:
         self.stats.write(generate_suitable_filename("export.csv"), self, self.rules)
         self.save.serialize(generate_suitable_filename("save.json"), self)
 
+    def get_cell(self, x: int, y: int) -> Cell:
+        cell = self.cells.get((x, y))
+        if cell is None:
+            cell = Cell(x, y, self.rules.default_state, self.rules.default_environment_state)
+        return cell
+
     def get_neighbourhood(self, x: int, y: int) -> Neighbours:
         """Gets grid neighbourhood for given cell."""
         neighbourhood = {}
@@ -55,32 +64,40 @@ class Grid:
             d_y, d_x = direction.get_coordinates()
             new_x = x + d_x
             new_y = y + d_y
-            cell = self.cells.get((new_x, new_y))
-            if cell is None:
-                cell = Cell(new_x, new_y, self.rules.default_state, self.rules.default_environment_state)
-            neighbourhood[direction] = cell
+            neighbourhood[direction] = self.get_cell(new_x, new_y)
 
         return neighbourhood
 
     def update(self) -> None:
         """Updates the grid."""
+        coord_queue = queue.Queue()
         next_cells = {}
-        positions_to_evaluate = set()
 
+        def next_state():
+            while True:
+                coord = coord_queue.get()
+                current_cell = self.get_cell(*coord)
+                new_state = self.rules.apply_rules(current_cell.state, self.get_neighbourhood(*coord))
+
+                if new_state != self.rules.default_state:
+                    next_cells[coord] = Cell(*coord, new_state, current_cell.environment_state)
+
+                coord_queue.task_done()
+
+        for _ in range(len(os.sched_getaffinity(0))):
+            Thread(target=next_state, daemon=True).start()
+
+        coordinates = set()
         for (x, y) in self.cells.keys():
-            positions_to_evaluate.add((x, y))
+            coordinates.add((x, y))
             for dir in Direction:
                 d_y, d_x = dir.get_coordinates()
-                positions_to_evaluate.add((x + d_x, y + d_y))
+                coordinates.add((int(x + d_x), int(y + d_y)))
 
-        for pos in positions_to_evaluate:
-            x, y = pos
-            default_cell = Cell(x, y, self.rules.default_state, self.rules.default_environment_state)
-            current_cell = self.cells.get((x, y), default_cell)
-            neighbours = self.get_neighbourhood(x, y)
-            new_state = self.rules.apply_rules(current_cell.state, neighbours)
-            if new_state != self.rules.default_state:
-                next_cells[(x, y)] = Cell(x, y, new_state, current_cell.environment_state)
+        for coord in coordinates:
+            coord_queue.put(coord)
+
+        coord_queue.join()
 
         self.cells = next_cells
         self.cycle += 1
