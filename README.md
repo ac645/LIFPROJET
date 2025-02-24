@@ -17,6 +17,7 @@
 | Amélioration de la propreté du code                      |   | X | X |   |   |   |   |   |
 | Support de règles arbitraires                            |   |   | X |   |   |   |   |   |
 | Support environnement                                    |   |   | X | X |   |   |   |   |
+| Multiprocessing du calcul des cellules                   |   |   | X |   | X |   |   |   |
 
 # Répartition des tâches
 
@@ -31,3 +32,4 @@
 | Amélioration de la propreté du code                      |   X    |   X    |   X   |
 | Support de règles arbitraires                            |   X    |        |   X   |
 | Support environnement                                    |        |   X    |       |
+| Multiprocessing du calcul des cellules                   |        |        |   X   |
