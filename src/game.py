@@ -5,6 +5,7 @@ from pygame_widgets.button import Button
 from .cell import Cell
 from .grid import Grid
 from .types import Color, Position
+from .statistics import DashApp, StatisticsManager, DashThread
 
 
 class Game:
@@ -22,6 +23,12 @@ class Game:
         self.last_mouse_pos = (0, 0)
         self.zoom = 1.0
         self.debug_mode = False
+
+        # Dash initialization
+        self.dash_app = DashApp(grid.stats, grid.save)
+        self.dash_thread = DashThread(self.dash_app)
+        self.dash_thread.daemon = True
+        self.dash_thread.start()
 
         # Pygame initialization
         pygame.init()

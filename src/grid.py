@@ -45,7 +45,7 @@ class Grid:
     def record_off(self) -> None:
         """Sets record mode off."""
         self.record_history = False
-        self.stats.write(generate_suitable_filename("export.csv"), self)
+        self.stats.write(generate_suitable_filename("export.csv"), self, self.rules)
         self.save.serialize(generate_suitable_filename("save.json"), self)
 
     def get_neighbourhood(self, x: int, y: int) -> Neighbours:
