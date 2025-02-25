@@ -120,7 +120,7 @@ class GameOfLife:
                     already_setted_cells[(x, y)].environment_state = EnvironmentState.NUTRIMENTS
 
     def spawn_veins(self, already_setted_cells : dict):
-        Veins.create_vein(self, (5,5), 15, already_setted_cells)
+            Veins.create_veins(self, (5,5), self.vein_ressources, already_setted_cells)
 
     def on_left_click(self) -> Enum:
         return States.HEALTHY
@@ -202,7 +202,7 @@ class DayAndNight(GameOfLife):
 
 class SurvivalOfTheEnvironment(GameOfLife):
     def __init__(self):
-        super().__init__(survival=(2, 3), birth=(3, ), richness=80, expand=80, divide=15, vein_ressources = 15)
+        super().__init__(survival=(2, 3), birth=(3, ), richness=80, expand=90, divide=8, vein_ressources = 15)
 
     @property
     def env_states(self) -> EnumType:
