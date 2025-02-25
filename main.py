@@ -8,5 +8,3 @@ if __name__ == "__main__":
     game = Game(grid)
 
     game.run()
-
-## TODO : REPARER L'ENVIRONNEMENT QUI DISPARAIT, PAS DE REGLES POUR L'ENVIRONNEMENT ?       

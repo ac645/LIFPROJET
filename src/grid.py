@@ -18,7 +18,6 @@ def generate_suitable_filename(base_fname: str):
             fname = Path(f"./{fname.stem}({iteration}){fname.suffix}")
         else:
             return fname
-
         iteration += 1
 
 
@@ -29,13 +28,12 @@ class Grid:
         self.cells = {}  # {(x, y): Cell}
         self.rules = rules
         self.cycle = 0
-        self.paused = False
+        self.paused = True
         self.offset_x = 0
         self.offset_y = 0
         self.reset()
         
-        cells = rules.spawn
-        
+        self.cells = rules.spawn
 
         self.paused = False
 
@@ -73,8 +71,6 @@ class Grid:
         """Updates the grid."""
         next_cells = {}
         positions_to_evaluate = set()
-        counter = 10
-
         for (x, y) in self.cells.keys():
             positions_to_evaluate.add((x, y))
             for dir in Direction:
@@ -86,13 +82,10 @@ class Grid:
             default_cell = Cell(x, y, self.rules.default_state, self.rules.default_environment_state)
             current_cell = self.cells.get((x, y), default_cell)
             neighbours = self.get_neighbourhood(x, y)
-            new_state = self.rules.apply_rules(current_cell.state, neighbours, current_cell.environment_state)
-            if new_state != [self.rules.default_state, self.rules.default_environment_state]:
-                next_cells[(x, y)] = Cell(x, y, new_state[0], new_state[1])
-                if counter > 0:
-                    print(new_state, x, y, next_cells[(x, y)].state, next_cells[(x, y)].environment_state)
-                    print(current_cell.state, current_cell.environment_state)
-                    counter -= 1
+            if hasattr(current_cell, 'state'):
+                new_state = self.rules.apply_rules(current_cell.state, neighbours, current_cell.environment_state)
+                if new_state != [self.rules.default_state, self.rules.default_environment_state]:
+                    next_cells[(x, y)] = Cell(x, y, new_state[0], new_state[1])
 
         self.cells = next_cells
         self.cycle += 1

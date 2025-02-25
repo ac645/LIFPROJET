@@ -5,6 +5,8 @@ import random
 from .types import Color, Neighbours, Position
 from .veins import Veins
 from .states import GameOfLifeState as States, EnvironmentState
+from .cell import Cell
+
 
 
 class Rules:
@@ -32,12 +34,12 @@ class Rules:
         ...
 
     @property
-    def spawn_food(self, already_setted_cell : dict):
+    def spawn_food(self, already_setted_cells : dict):
         """Give certain cells the Nutritious state"""
         ...
 
     @property
-    def spawn_veins(self, already_setted_cell : dict):
+    def spawn_veins(self, already_setted_cells : dict):
         """Give certain cells the vein state"""
         ...
 
@@ -63,7 +65,8 @@ class Rules:
 
 
 def count(state: Enum, neighbours: Neighbours) -> int:
-    return sum(1 for neighbour in neighbours.values() if neighbour.state == state)
+    return sum(1 for neighbour in neighbours.values() if hasattr(neighbour, 'state') 
+               and neighbour.state == state)
 
 
 class GameOfLife:
@@ -93,30 +96,31 @@ class GameOfLife:
         return [0.25, 0.25, 0.25, 0.25]
 
     @property
-    def spawn(self) -> dict[Position, list[Enum]]:
-        glider = {
-                    (1, 0): [States.HEALTHY, EnvironmentState.EMPTY], 
-                    (2, 1): [States.HEALTHY, EnvironmentState.EMPTY], 
-                    (0, 2): [States.HEALTHY, EnvironmentState.EMPTY], 
-                    (1, 2): [States.HEALTHY, EnvironmentState.EMPTY], 
-                    (2, 2): [States.HEALTHY, EnvironmentState.EMPTY]
-                }
-        self.spawn_food(glider)
-        self.spawn_veins(glider)         
-        return glider                       
+    def spawn(self) -> dict[Cell]:
+        cells = {
 
-    def spawn_food(self, already_setted_cell : dict):
+                    (1, 0): Cell(1,0, States.HEALTHY, EnvironmentState.EMPTY), 
+                    (2, 1): Cell(2,1, States.HEALTHY, EnvironmentState.EMPTY), 
+                    (0, 2): Cell(0,2, States.HEALTHY, EnvironmentState.EMPTY), 
+                    (1, 2): Cell(1,2, States.HEALTHY, EnvironmentState.EMPTY), 
+                    (2, 2): Cell(2,2, States.HEALTHY, EnvironmentState.EMPTY)
+                }
+        self.spawn_food(cells)
+        self.spawn_veins(cells)         
+        return cells
+
+    def spawn_food(self, already_setted_cells : dict):
         while self.richness > 0:
-            (x, y) = (random.randint(0,20), random.randint(0,20))
-            if (x, y) not in already_setted_cell:
-                already_setted_cell[(x, y)] = [States.DEAD, EnvironmentState.NUTRIMENTS]
+            (x, y) = (random.randint(0,50), random.randint(0,50))
+            if (x, y) not in already_setted_cells:
+                already_setted_cells[(x, y)] = Cell(x, y, States.DEAD, EnvironmentState.NUTRIMENTS)
                 self.richness -= 1
             else:
-                if already_setted_cell[(x, y)][1] == EnvironmentState.EMPTY:
-                    already_setted_cell[(x, y)][1] == EnvironmentState.NUTRIMENTS
+                if already_setted_cells[(x, y)].environment_state == EnvironmentState.EMPTY:
+                    already_setted_cells[(x, y)].environment_state = EnvironmentState.NUTRIMENTS
 
-    def spawn_veins(self, already_setted_cell : dict):
-        Veins.create_vein(self, (5,5), 15, already_setted_cell)
+    def spawn_veins(self, already_setted_cells : dict):
+        Veins.create_vein(self, (5,5), 15, already_setted_cells)
 
     def on_left_click(self) -> Enum:
         return States.HEALTHY

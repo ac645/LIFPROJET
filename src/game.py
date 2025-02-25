@@ -33,8 +33,8 @@ class Game:
         self.base_height = 800
         self.screen_width = self.base_width + 300
         self.screen_height = self.base_height
-        self.camera_x = self.base_width // 2 // self.cell_size
-        self.camera_y = self.base_height // 2 // self.cell_size
+        self.camera_x = 0 #self.base_width // 2 // self.cell_size
+        self.camera_y = 0 #self.base_height // 2 // self.cell_size
 
         self.screen = pygame.display.set_mode((self.screen_width, self.screen_height))
         pygame.display.set_caption("Cell Game")
