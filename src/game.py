@@ -107,6 +107,11 @@ class Game:
         self.buttons = ButtonsBar(self.screen)
         self.running = True
 
+    def pause_or_unpause(self) -> None:
+        self.grid.paused = not self.grid.paused
+        filename = "play.png" if self.grid.paused else "pause.png"
+        self.buttons.pause.set_image(f"./sprites/{filename}")
+
     def draw_text(self, text: str, position: Position, color: Color) -> None:
         """Draws the given text at given position."""
         text_surface = self.font.render(text, True, color)
@@ -165,6 +170,8 @@ class Game:
 
                         case pygame.K_d:
                             self.debug_mode = not self.debug_mode
+                        case pygame.K_SPACE:
+                            self.debug_mode = not self.debug_mode
 
                         case pygame.K_EQUALS if event.mod & pygame.KMOD_CTRL:
                             self.simulation_interval = max(50, self.simulation_interval - 50)
@@ -185,9 +192,7 @@ class Game:
         """Handles mouse click."""
 
         if self.buttons.pause.contains(mouse_pos):
-            self.grid.paused = not self.grid.paused
-            filename = "play.png" if self.grid.paused else "pause.png"
-            self.buttons.pause.set_image(f"./sprites/{filename}")
+            self.pause_or_unpause()
         elif self.buttons.step.contains(mouse_pos):
             self.grid.update()
             self.grid.paused = True
