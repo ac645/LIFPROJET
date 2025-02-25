@@ -1,18 +1,19 @@
 """Implements statistics related classes."""
 
-import csv
-import dataclasses
-from enum import Enum, EnumType
-import json
 import base64
-import io
-
+import csv
 import dash
 from dash import dcc, html, Input, Output, State
-import plotly.express as px
-import pandas as pd
-import threading
+import dataclasses
+from enum import Enum, EnumType
 from flask import Flask
+import io
+import json
+import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
+import threading
+import zipfile
 
 from .types import Grid
 from .rules import Rules
@@ -128,7 +129,7 @@ class DashApp:
         self.save_manager = save_manager
         self.server = Flask(__name__)
         self.app = dash.Dash(__name__, server=self.server)
-        
+       
         # Style for upload components
         upload_style = {
             'width': '100%',
@@ -140,7 +141,7 @@ class DashApp:
             'textAlign': 'center',
             'margin': '10px'
         }
-        
+       
         self.app.layout = html.Div([
             html.H1("Cell States Dashboard"),
             dcc.Upload(
@@ -150,7 +151,7 @@ class DashApp:
             ),
             dcc.Upload(
                 id='upload-json',
-                children=html.Div(['Drag and drop or ', html.A('select a JSON file')]),
+                children=html.Div(['Drag and drop or ', html.A('select a CSV file')]),
                 style=upload_style
             ),
             dcc.Graph(id='pie-chart'),
@@ -165,10 +166,12 @@ class DashApp:
             dcc.Graph(id='line-chart'),
             dcc.Interval(id='interval', interval=1*1000, n_intervals=0),
             html.Button("Export CSV", id='btn-csv'),
+            html.Button("Export ZIP", id='btn-zip', style={'marginTop': '10px'}),
             dcc.Download(id='download-csv'),
+            dcc.Download(id='download-zip'),
             html.Div(id='debug-output', style={'display': 'none'})
         ])
-        
+
         self.setup_callbacks()
 
     def setup_callbacks(self):
@@ -188,7 +191,6 @@ class DashApp:
         def update_graphs(n_intervals, selected_cycle, csv_contents, json_contents, csv_filename, json_filename):
             ctx = dash.callback_context
 
-            # Handle file uploads
             if ctx.triggered:
                 trigger_id = ctx.triggered[0]['prop_id'].split('.')[0]
                 
@@ -206,7 +208,6 @@ class DashApp:
                         df
                     ], ignore_index=True)
 
-            # Update visualizations
             hist_df = self.stats_manager.historical_data
             if not hist_df.empty:
                 max_cycle = int(hist_df['cycle'].max())
@@ -248,7 +249,49 @@ class DashApp:
                 self.stats_manager.historical_data.to_csv,
                 "simulation_stats.csv"
             )
+        
+        @self.app.callback(
+            Output('download-zip', 'data'),
+            Input('btn-zip', 'n_clicks'),
+            [State('line-chart', 'figure')],
+            prevent_initial_call=True
+        )
+        def export_zip(n_clicks, line_fig):
+            if n_clicks is None:
+                raise dash.exceptions.PreventUpdate
+                
+            try:
+                zip_buffer = io.BytesIO()
+                df = self.stats_manager.historical_data
+                
+                with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zip_file:
+                    # Export a PNG file for each cycle of the pie chart
+                    for cycle in df['cycle'].unique():
+                        cycle_df = df[df['cycle'] == cycle]
+                        fig = px.pie(cycle_df, 
+                                    values='count', 
+                                    names='state',
+                                    title=f"State Distribution at Cycle {cycle}")
+                        img_buffer = io.BytesIO()
+                        fig.write_image(img_buffer, format='png', engine='kaleido')
+                        zip_file.writestr(f'cycles/cycle_{cycle}_pie.png', img_buffer.getvalue())
 
+                    # Export line chart
+                    line_buffer = io.BytesIO()
+                    go.Figure(line_fig).write_image(line_buffer, format='png', engine='kaleido')
+                    zip_file.writestr('line_chart.png', line_buffer.getvalue())
+
+                    # Export data CSV
+                    csv_buffer = io.StringIO()
+                    df.to_csv(csv_buffer, index=False)
+                    zip_file.writestr('simulation_data.csv', csv_buffer.getvalue())
+
+                zip_buffer.seek(0)
+                return dcc.send_bytes(zip_buffer.getvalue(), "simulation_export.zip")
+                
+            except Exception as e:
+                print(f"ZIP export error : {str(e)}")
+                return dash.no_update
 
 class DashThread(threading.Thread):
     """Thread to run Dash server."""

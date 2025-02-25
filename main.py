@@ -4,7 +4,7 @@ from src.rules import ClassicGameOfLife, HighLife, DayAndNight, SquidGame
 
 
 if __name__ == "__main__":
-    grid = Grid(rules=ClassicGameOfLife())
+    grid = Grid(rules=SquidGame())
     game = Game(grid)
 
     game.run()
