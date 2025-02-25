@@ -9,7 +9,7 @@
 | Tâche/Semaine                                            | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |----------------------------------------------------------|---|---|---|---|---|---|---|---|
 | Gestion basique de la grille                             | X |   |   |   |   |   |   |   |
-| Amélioration de l'interface graphique                    | X |   | X |   |   |   |   |   |
+| Amélioration de l'interface graphique                    | X |   | X |   | X |   |   |   |
 | Pouvoir utiliser la souris pour interagir avec la grille |   | X |   |   |   |   |   |   |
 | Export CSV/JSON                                          |   | X | X |   |   |   |   |   |
 | Ajout de boutons pour interagir (pause, aléatoire, etc)  |   | X | X |   |   |   |   |   |

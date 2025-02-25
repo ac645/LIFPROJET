@@ -1,11 +1,71 @@
+from dataclasses import dataclass
+
 import pygame
 import pygame_widgets
-from pygame_widgets.button import Button
+import pygame_widgets.button
 
 from .cell import Cell
 from .grid import Grid
 from .types import Color, Position
 from .statistics import DashApp, StatisticsManager, DashThread
+
+
+class Button:
+    """Overlays on pygame widgets button."""
+    def __init__(self, screen, x: int, y: int, width: int, height: int, **kwargs):
+        self.screen = screen
+        self.x = x
+        self.y = y
+        self.width = width
+        self.height = height
+        self.widget = pygame_widgets.button.Button(screen, x, y, width, height, **kwargs)
+
+    def contains(self, pos: Position) -> bool:
+        return self.widget.contains(*pos)
+
+    def set_image(self, path: str) -> None:
+        image = pygame.image.load(path)
+        self.image = pygame.transform.scale(image, (self.width - 10, self.height - 10))
+
+    def render(self) -> None:
+        self.screen.blit(self.image, (self.x + 5, self.y + 5))
+
+
+@dataclass
+class ButtonsBar:
+    pause: Button
+    step: Button
+    reset: Button
+    record: Button
+    random: Button
+
+    def __init__(self, screen):
+        labels = {
+            "pause": "./sprites/pause.png",
+            "step": "./sprites/next.png",
+            "reset": "./sprites/sponge.png",
+            "record": "./sprites/camera.png",
+            "random": "./sprites/dice.png"
+        }
+
+        button_width, button_height = (50, 50)
+        x = screen.get_size()[0] - button_width - 8
+
+        self.buttons = []
+        for i, (label, image_path) in enumerate(labels.items()):
+            button = Button(screen,
+                            x, 40 + ((button_height+10)*i),
+                            button_width, button_height,
+                            inactiveColour=(200, 200, 200))
+            button.set_image(image_path)
+
+            self.buttons.append(button)
+            setattr(self, label, button)
+
+    def render(self, events):
+        pygame_widgets.update(events)
+        for button in self.buttons:
+            button.render()
 
 
 class Game:
@@ -36,30 +96,16 @@ class Game:
         self.font = pygame.font.SysFont('Arial', 24)
 
         # Base dimensions for rendering the visible area
-        self.base_width = 1000
-        self.base_height = 800
-        self.screen_width = self.base_width + 300
-        self.screen_height = self.base_height
-        self.camera_x = self.base_width // 2 // self.cell_size
-        self.camera_y = self.base_height // 2 // self.cell_size
+        self.screen_width = 1000
+        self.screen_height = 800
+        self.camera_x = self.screen_width // 2 // self.cell_size
+        self.camera_y = self.screen_height // 2 // self.cell_size
 
         self.screen = pygame.display.set_mode((self.screen_width, self.screen_height))
         pygame.display.set_caption("Cell Game")
 
-        self.buttons = self.create_all_buttons()
+        self.buttons = ButtonsBar(self.screen)
         self.running = True
-
-    def create_all_buttons(self) -> dict[str, Button]:
-        """Returns a dict composed of labeled buttons."""
-
-        x_pos = self.base_width + 20
-        return {
-            "pause": Button(self.screen, x_pos, 50, 260, 60, text="Pause"),
-            "step": Button(self.screen, x_pos, 120, 260, 60, text="Step"),
-            "reset": Button(self.screen, x_pos, 190, 260, 60, text="Reset"),
-            "record": Button(self.screen, x_pos, 260, 260, 60, text="Record"),
-            "random": Button(self.screen, x_pos, 330, 260, 60, text="Random")
-        }
 
     def draw_text(self, text: str, position: Position, color: Color) -> None:
         """Draws the given text at given position."""
@@ -137,33 +183,32 @@ class Game:
 
     def handle_button_clicks(self, mouse_pos: Position) -> None:
         """Handles mouse click."""
-        x, y = mouse_pos
 
-        if self.buttons['pause'].contains(x, y):
+        if self.buttons.pause.contains(mouse_pos):
             self.grid.paused = not self.grid.paused
-            label = "Resume" if self.grid.paused else "Pause"
-            self.buttons['pause'].setText(label)
-        elif self.buttons['step'].contains(x, y):
+            filename = "play.png" if self.grid.paused else "pause.png"
+            self.buttons.pause.set_image(f"./sprites/{filename}")
+        elif self.buttons.step.contains(mouse_pos):
             self.grid.update()
             self.grid.paused = True
-        elif self.buttons['reset'].contains(x, y):
+        elif self.buttons.reset.contains(mouse_pos):
             self.grid.reset()
-        elif self.buttons['random'].contains(x, y):
+        elif self.buttons.random.contains(mouse_pos):
             self.grid.populate_random(
                 self.camera_x,
                 self.camera_y,
-                self.base_width,
-                self.base_height,
+                self.screen_width,
+                self.screen_height,
                 self.cell_size
             )
-        elif self.buttons['record'].contains(x, y):
+        elif self.buttons.record.contains(mouse_pos):
             if self.grid.record_history:
                 self.grid.record_off()
             else:
                 self.grid.record_on()
 
             record_color = (0, 255, 0) if self.grid.record_history else (200, 200, 200)
-            self.buttons['record'].inactiveColour = record_color
+            self.buttons.record.widget.inactiveColour = record_color
 
     def update(self) -> None:
         """Updates game if its not paused."""
@@ -175,7 +220,7 @@ class Game:
             self.grid.update()
             self.last_update_time = current_time
 
-    def render_stats(self):
+    def render_stats(self) -> None:
         stats = (
             f"Cycle: {self.grid.cycle}",
         )
@@ -191,19 +236,16 @@ class Game:
 
         for index, text in enumerate(stats):
             self.draw_text(text,
-                           (self.screen_width - 275, 400 + index*30),
+                           (self.screen_width - 275, self.screen_height - 125 + index*30),
                            (0, 0, 0))
 
     def render_frame(self, events) -> None:
         """Drawing routine."""
         self.screen.fill((255, 255, 255))
         start_x = int(self.camera_x)
-        end_x = int(self.camera_x + self.base_width / self.cell_size) + 1
+        end_x = int(self.camera_x + self.screen_width / self.cell_size) + 1
         start_y = int(self.camera_y)
-        end_y = int(self.camera_y + self.base_height / self.cell_size) + 1
-
-        # Draw app name.
-        self.draw_text("Cellz version bêta", (self.base_width + 25, 5), (0, 0, 0))
+        end_y = int(self.camera_y + self.screen_height / self.cell_size) + 1
 
         for y in range(start_y, end_y):
             for x in range(start_x, end_x):
@@ -231,18 +273,21 @@ class Game:
             pygame.draw.line(self.screen,
                              (200, 200, 200),
                              (screen_x, 0),
-                             (screen_x, self.base_height))
+                             (screen_x, self.screen_height))
 
         for y in range(start_y, end_y + 1):
             screen_y = (y - self.camera_y) * self.cell_size
             pygame.draw.line(self.screen,
                              (200, 200, 200),
                              (0, screen_y),
-                             (self.base_width, screen_y))
+                             (self.screen_width, screen_y))
+
+        # Draw app name.
+        self.draw_text("Cellz version bêta", (self.screen_width - 225, 5), (0, 0, 0))
 
         self.render_stats()
+        self.buttons.render(events)
 
-        pygame_widgets.update(events)
         pygame.display.update()
 
     def run(self):
@@ -253,5 +298,5 @@ class Game:
             self.handle_events(events)
             self.update()
             self.render_frame(events)
-        pygame.quit()
 
+        pygame.quit()
