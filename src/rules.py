@@ -57,7 +57,7 @@ class Rules:
         """Colours a cell depending of its state and hover status."""
         ...
 
-    def apply_rules(self, current_state: Enum, neighbours: Neighbours) -> Enum:
+    def apply_rules(self, current_state: Enum, neighbours: Neighbours, current_environment_state: Enum) -> list[Enum]:
         """Give the next cell's state according its neighbourhood"""
         ...
 
@@ -124,18 +124,20 @@ class GameOfLife:
     def on_right_click(self) -> Enum:
         return States.DEAD
 
-    def apply_rules(self, current_state: Enum, neighbours: Neighbours) -> Enum:
+    def apply_rules(self, current_state: Enum, neighbours: Neighbours, current_environment_state: Enum) -> list[Enum]:
         HEALTHY_count = sum(1 for neighbour in neighbours.values()
                               if neighbour.state == States.HEALTHY)
 
         if current_state == States.HEALTHY:
-            return (States.HEALTHY
+            return [(States.HEALTHY
                     if HEALTHY_count in self.survival
-                    else States.DEAD)
+                    else States.DEAD),
+                    current_environment_state]
         else:
-            return (States.HEALTHY
+            return [(States.HEALTHY
                     if HEALTHY_count in self.birth
-                    else States.DEAD)
+                    else States.DEAD),
+                    current_environment_state]
 
     def colorize_cell(self, cell_state: Enum, hover: bool) -> Color:
         match cell_state:
@@ -165,17 +167,19 @@ class GameOfLife:
             case (EnvironmentState.VEIN, False):
                 return (255, 0, 0)
 
-    def apply_rules(self, current_state: Enum, neighbours: Neighbours) -> Enum:
+    def apply_rules(self, current_state: Enum, neighbours: Neighbours, current_environment_state: Enum) -> list[Enum]:
         HEALTHY_count = count(States.HEALTHY, neighbours)
 
         if current_state == States.HEALTHY:
-            return (States.HEALTHY
-                    if HEALTHY_count in self.survival
-                    else States.DEAD)
+            return [(States.HEALTHY
+                    if HEALTHY_count in self.survival   
+                    else States.DEAD),
+                    current_environment_state]
         else:
-            return (States.HEALTHY
+            return [(States.HEALTHY
                     if HEALTHY_count in self.birth
-                    else States.DEAD)
+                    else States.DEAD),
+                    current_environment_state]
 
 
 class ClassicGameOfLife(GameOfLife):
@@ -207,6 +211,21 @@ class SurvivalOfTheEnvironment(GameOfLife):
     @property
     def default_environment_state(self) -> Enum:
         return list(self.env_states)[0]
+    
+    def apply_rules(self, current_state: Enum, neighbours: Neighbours, current_environment_state: Enum) -> list[Enum]:
+        HEALTHY_count = count(States.HEALTHY, neighbours)
+
+        if current_state == States.HEALTHY:
+            return [(States.HEALTHY
+                    if HEALTHY_count in self.survival   
+                    else States.DEAD),
+                    current_environment_state]
+        else:
+            return [(States.HEALTHY
+                    if HEALTHY_count in self.birth
+                    else States.DEAD),
+                    current_environment_state]
+
 
 
 class SquidGame:
@@ -272,7 +291,7 @@ class SquidGame:
             case (EnvironmentState.VEIN, False):
                 return (255, 0, 0)
 
-#     def apply_rules(self, current_state: Enum, neighbours: Neighbours) -> Enum:
+#     def apply_rules(self, current_state: Enum, neighbours: Neighbours, current_environment_state: Enum) -> list[Enum]:
 #         cancer_count = count(States.CANCER, neighbours)
 #         healthy_count = count(States.HEALTHY, neighbours)
 #         immune_count = count(States.IMMUNE, neighbours)

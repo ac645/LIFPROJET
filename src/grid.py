@@ -73,6 +73,7 @@ class Grid:
         """Updates the grid."""
         next_cells = {}
         positions_to_evaluate = set()
+        counter = 10
 
         for (x, y) in self.cells.keys():
             positions_to_evaluate.add((x, y))
@@ -85,9 +86,13 @@ class Grid:
             default_cell = Cell(x, y, self.rules.default_state, self.rules.default_environment_state)
             current_cell = self.cells.get((x, y), default_cell)
             neighbours = self.get_neighbourhood(x, y)
-            new_state = self.rules.apply_rules(current_cell.state, neighbours)
-            if new_state != self.rules.default_state:
-                next_cells[(x, y)] = Cell(x, y, new_state, current_cell.environment_state)
+            new_state = self.rules.apply_rules(current_cell.state, neighbours, current_cell.environment_state)
+            if new_state != [self.rules.default_state, self.rules.default_environment_state]:
+                next_cells[(x, y)] = Cell(x, y, new_state[0], new_state[1])
+                if counter > 0:
+                    print(new_state, x, y, next_cells[(x, y)].state, next_cells[(x, y)].environment_state)
+                    print(current_cell.state, current_cell.environment_state)
+                    counter -= 1
 
         self.cells = next_cells
         self.cycle += 1
