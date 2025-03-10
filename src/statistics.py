@@ -9,6 +9,11 @@ from enum import Enum, EnumType
 from flask import Flask
 import io
 import json
+import threading
+
+import dash
+from dash import dcc, html, Input, Output, State
+from flask import Flask
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -45,18 +50,18 @@ class StatisticsManager:
 
         # not yet implemented
         # setattr(stats, key_name(rules.default_state), dead_cells)
-        
+
         self.current_stats = {
             state: getattr(stats, key_name(state))
             for state in self.states
         }
-        
+
         new_row = pd.DataFrame([{
             'cycle': self.cycle,
             'state': state.name,
             'count': count
         } for state, count in self.current_stats.items()])
-        
+
         self.historical_data = pd.concat([self.historical_data, new_row], ignore_index=True)
         return stats
 
@@ -64,7 +69,7 @@ class StatisticsManager:
         """Write statistics in CSV format in given filename computed on grid."""
 
         self.cycle = 0
-        
+
         with open(filename, "w", newline="") as f:
             fieldnames = list(dataclasses.asdict(self.stats_fabric()).keys())
             writer = csv.DictWriter(f, fieldnames=fieldnames + ["cycle"])
@@ -81,6 +86,7 @@ class StatisticsManager:
         df = df.melt(id_vars=['cycle'], var_name='state', value_name='count')
         df['state'] = df['state'].str.replace('state_', '')
         self.historical_data = pd.concat([self.historical_data, df], ignore_index=True)
+
 
 class SaveManager:
     """Serialize and deserialize game's iterations in JSON."""
@@ -105,19 +111,19 @@ class SaveManager:
         """Import data from JSON file."""
         with open(filename) as f:
             data = json.load(f)
-        
+
         df = pd.DataFrame(columns=['cycle', 'state', 'count'])
         for cycle, iteration in enumerate(data['iterations'], 1):
             states = [cell['state'] for cell in iteration]
             state_counts = pd.Series(states).value_counts().to_dict()
-            
+
             for state, count in state_counts.items():
                 df = pd.concat([df, pd.DataFrame({
                     'cycle': [cycle],
                     'state': [state],
                     'count': [count]
                 })], ignore_index=True)
-        
+
         return df
 
 
@@ -129,7 +135,7 @@ class DashApp:
         self.save_manager = save_manager
         self.server = Flask(__name__)
         self.app = dash.Dash(__name__, server=self.server)
-       
+
         # Style for upload components
         upload_style = {
             'width': '100%',
@@ -141,7 +147,7 @@ class DashApp:
             'textAlign': 'center',
             'margin': '10px'
         }
-       
+
         self.app.layout = html.Div([
             html.H1("Cell States Dashboard"),
             dcc.Upload(
@@ -172,6 +178,7 @@ class DashApp:
             html.Div(id='debug-output', style={'display': 'none'})
         ])
 
+
         self.setup_callbacks()
 
     def setup_callbacks(self):
@@ -193,18 +200,18 @@ class DashApp:
 
             if ctx.triggered:
                 trigger_id = ctx.triggered[0]['prop_id'].split('.')[0]
-                
+
                 if trigger_id == 'upload-csv' and csv_contents:
                     content_type, content_string = csv_contents.split(',')
                     decoded = base64.b64decode(content_string)
                     self.stats_manager.read_csv(io.StringIO(decoded.decode('utf-8')))
-                
+
                 elif trigger_id == 'upload-json' and json_contents:
                     content_type, content_string = json_contents.split(',')
                     decoded = base64.b64decode(content_string)
                     df = self.save_manager.read_json(io.StringIO(decoded.decode('utf-8')))
                     self.stats_manager.historical_data = pd.concat([
-                        self.stats_manager.historical_data, 
+                        self.stats_manager.historical_data,
                         df
                     ], ignore_index=True)
 
@@ -212,15 +219,15 @@ class DashApp:
             if not hist_df.empty:
                 max_cycle = int(hist_df['cycle'].max())
                 marks = {str(cycle): str(cycle) for cycle in sorted(hist_df['cycle'].unique())}
-                
+
                 df_cycle = hist_df[hist_df['cycle'] == selected_cycle]
                 pie_fig = px.pie(
-                    df_cycle, 
-                    values='count', 
+                    df_cycle,
+                    values='count',
                     names='state',
                     title=f"State Distribution at Cycle {selected_cycle}"
                 )
-                
+
                 line_fig = px.line(
                     hist_df,
                     x='cycle',
@@ -228,7 +235,7 @@ class DashApp:
                     color='state',
                     title='State Evolution Over Time'
                 )
-                
+
                 debug_output = f"Data loaded: {len(hist_df)} records"
             else:
                 pie_fig = px.pie(title="No data available")
@@ -249,7 +256,7 @@ class DashApp:
                 self.stats_manager.historical_data.to_csv,
                 "simulation_stats.csv"
             )
-        
+
         @self.app.callback(
             Output('download-zip', 'data'),
             Input('btn-zip', 'n_clicks'),
@@ -259,17 +266,17 @@ class DashApp:
         def export_zip(n_clicks, line_fig):
             if n_clicks is None:
                 raise dash.exceptions.PreventUpdate
-                
+
             try:
                 zip_buffer = io.BytesIO()
                 df = self.stats_manager.historical_data
-                
+
                 with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zip_file:
                     # Export a PNG file for each cycle of the pie chart
                     for cycle in df['cycle'].unique():
                         cycle_df = df[df['cycle'] == cycle]
-                        fig = px.pie(cycle_df, 
-                                    values='count', 
+                        fig = px.pie(cycle_df,
+                                    values='count',
                                     names='state',
                                     title=f"State Distribution at Cycle {cycle}")
                         img_buffer = io.BytesIO()
@@ -288,17 +295,17 @@ class DashApp:
 
                 zip_buffer.seek(0)
                 return dcc.send_bytes(zip_buffer.getvalue(), "simulation_export.zip")
-                
+
             except Exception as e:
                 print(f"ZIP export error : {str(e)}")
                 return dash.no_update
 
 class DashThread(threading.Thread):
     """Thread to run Dash server."""
-    
+
     def __init__(self, dash_app):
         super().__init__()
         self.dash_app = dash_app
-        
+
     def run(self):
         self.dash_app.app.run_server(debug=False, use_reloader=False)

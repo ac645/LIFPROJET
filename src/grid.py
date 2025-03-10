@@ -1,18 +1,19 @@
 import copy
-import queue
 import os
 from pathlib import Path
+import queue
 import random
 from threading import Thread
 
 from .cell import Cell
 from .direction import Direction
-from .statistics import SaveManager, StatisticsManager
 from .rules import Rules
+from .statistics import SaveManager, StatisticsManager
 from .types import Neighbours
 
 
 def generate_suitable_filename(base_fname: str):
+    """Generate a filename that is a variation of given name."""
     fname = Path(f"./{base_fname}")
 
     iteration = 1
@@ -27,7 +28,7 @@ def generate_suitable_filename(base_fname: str):
 
 class Grid:
     def __init__(self, rules: Rules, record_history: bool=False):
-        self.cells = {}  # {(x, y): Cell}
+        self.cells: dict[Position, Cell] = {}
         self.rules = rules
         self.cycle = 0
         self.paused = False
@@ -52,10 +53,13 @@ class Grid:
         self.save.serialize(generate_suitable_filename("save.json"), self)
 
     def get_cell(self, x: int, y: int) -> Cell:
+        """Returns cell at given position if there is any."""
         cell = self.cells.get((x, y))
+
         if cell is None:
-            cell = Cell(x, y, self.rules.default_state, self.rules.default_environment_state)
-        return cell
+            return Cell(x, y, self.rules.default_state, self.rules.default_environment_state)
+        else:
+            return cell
 
     def get_neighbourhood(self, x: int, y: int) -> Neighbours:
         """Gets grid neighbourhood for given cell."""
@@ -70,20 +74,27 @@ class Grid:
 
     def update(self) -> None:
         """Updates the grid."""
-        coord_queue = queue.Queue()
         next_cells = {}
 
+        # Our producer queue.
+        coord_queue = queue.Queue()
+
+        # Our function that each consumer thread will execute.
         def next_state():
             while True:
+                # Get a task.
                 coord = coord_queue.get()
+
                 current_cell = self.get_cell(*coord)
                 new_state = self.rules.apply_rules(current_cell.state, self.get_neighbourhood(*coord))
 
                 if new_state != self.rules.default_state:
                     next_cells[coord] = Cell(*coord, new_state, current_cell.environment_state)
 
+                # Mark task as done.
                 coord_queue.task_done()
 
+        # Launch an appropriate number of thread.
         for _ in range(len(os.sched_getaffinity(0))):
             Thread(target=next_state, daemon=True).start()
 
@@ -94,18 +105,23 @@ class Grid:
                 d_y, d_x = dir.get_coordinates()
                 coordinates.add((int(x + d_x), int(y + d_y)))
 
+        # Fill productor queue.
         for coord in coordinates:
             coord_queue.put(coord)
 
+        # Wait until queue is empty.
         coord_queue.join()
 
         self.cells = next_cells
         self.cycle += 1
 
         if self.record_history:
-            self.history.append(copy.deepcopy(self.cells))
+            self.history.append(copy.deepcopy(self.cells)) # TODO: change that
 
-    def populate_random(self, camera_x: float, camera_y: float, base_width: int, base_height: int, cell_size: int) -> None:
+    def populate_random(self,
+                        camera_x: float, camera_y: float,
+                        base_width: int, base_height: int,
+                        cell_size: int) -> None:
         """Populates grid with random cell and environment state centered on the visible area."""
         cols = base_width // cell_size
         rows = base_height // cell_size

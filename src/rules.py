@@ -6,8 +6,6 @@ import random
 from .types import Color, Neighbours, Position
 
 
-
-
 class Rules:
     class DefaultEnvState(Enum):
         EMPTY = 0

@@ -6,8 +6,8 @@ import pygame_widgets.button
 
 from .cell import Cell
 from .grid import Grid
-from .types import Color, Position
 from .statistics import DashApp, StatisticsManager, DashThread
+from .types import Color, Position
 
 
 class Button:
@@ -21,18 +21,22 @@ class Button:
         self.widget = pygame_widgets.button.Button(screen, x, y, width, height, **kwargs)
 
     def contains(self, pos: Position) -> bool:
+        """Is given position is contained in button area."""
         return self.widget.contains(*pos)
 
     def set_image(self, path: str) -> None:
+        """Set button image."""
         image = pygame.image.load(path)
         self.image = pygame.transform.scale(image, (self.width - 10, self.height - 10))
 
     def render(self) -> None:
+        """Render the button on screen."""
         self.screen.blit(self.image, (self.x + 5, self.y + 5))
 
 
 @dataclass
 class ButtonsBar:
+    """Encapsulate a bar with several buttons."""
     pause: Button
     step: Button
     reset: Button
@@ -59,10 +63,11 @@ class ButtonsBar:
                             inactiveColour=(200, 200, 200))
             button.set_image(image_path)
 
-            self.buttons.append(button)
             setattr(self, label, button)
+            self.buttons.append(button)
 
     def render(self, events):
+        """Update and render buttons on screen."""
         pygame_widgets.update(events)
         for button in self.buttons:
             button.render()
@@ -75,7 +80,7 @@ class Game:
         self.grid = grid
         self.cell_size = 20
         self.last_update_time = 0
-        self.simulation_interval = 1000 / simulation_fps  # time between updates in ms
+        self.simulation_interval = 1000 / simulation_fps  # Time between updates in ms
         self.actual_fps = 30
         self.clock = pygame.time.Clock()
         self.fps_text_position = (10, 40)
@@ -93,7 +98,7 @@ class Game:
         # Pygame initialization
         pygame.init()
         pygame.font.init()
-        self.font = pygame.font.SysFont('Arial', 24)
+        self.font = pygame.font.SysFont("Arial", 24)
 
         # Base dimensions for rendering the visible area
         self.screen_width = 1000
@@ -133,7 +138,7 @@ class Game:
                     self.handle_grid_interaction()
 
                     if event.type == pygame.MOUSEBUTTONDOWN:
-                        self.handle_button_clicks(mouse_pos)
+                        self.handle_mouse(mouse_pos)
 
                 case pygame.MOUSEBUTTONDOWN if event.button == 3:
                     self.dragging = True
@@ -188,7 +193,7 @@ class Game:
             new_state = self.grid.rules.on_left_click() if pygame.mouse.get_pressed()[0] else self.grid.rules.on_right_click()
             self.grid.cells[(grid_x, grid_y)] = Cell(grid_x, grid_y, new_state, self.grid.rules.default_environment_state)
 
-    def handle_button_clicks(self, mouse_pos: Position) -> None:
+    def handle_mouse(self, mouse_pos: Position) -> None:
         """Handles mouse click."""
 
         if self.buttons.pause.contains(mouse_pos):
@@ -216,12 +221,11 @@ class Game:
             self.buttons.record.widget.inactiveColour = record_color
 
     def update(self) -> None:
-        """Updates game if its not paused."""
-
+        """Updates game, if its not paused."""
         current_time = pygame.time.get_ticks()
-        # Simulation update only if interval has elapsed
-        if (not self.grid.paused
-           and current_time - self.last_update_time >= self.simulation_interval):
+
+        elapsed = current_time - self.last_update_time
+        if (not self.grid.paused and elapsed >= self.simulation_interval):
             self.grid.update()
             self.last_update_time = current_time
 
