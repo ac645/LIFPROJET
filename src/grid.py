@@ -4,12 +4,13 @@ from pathlib import Path
 import queue
 import random
 from threading import Thread
+from typing import Generator
 
 from .cell import Cell
 from .direction import Direction
 from .rules import Rules
 from .statistics import SaveManager, StatisticsManager
-from .types import Neighbours
+from .types import Neighbours, Position
 
 
 def generate_suitable_filename(base_fname: str):
@@ -27,7 +28,9 @@ def generate_suitable_filename(base_fname: str):
 
 
 class Grid:
-    def __init__(self, rules: Rules, record_history: bool=False):
+    def __init__(self,
+                 rules: Rules, *,
+                 threading: bool = True, record_history: bool=False):
         self.cells: dict[Position, Cell] = {}
         self.rules = rules
         self.cycle = 0
@@ -35,6 +38,8 @@ class Grid:
         self.offset_x = 0
         self.offset_y = 0
         self.reset()
+
+        self.threading = threading
 
         self.history = []
         self.record_history = record_history
@@ -72,47 +77,65 @@ class Grid:
 
         return neighbourhood
 
-    def update(self) -> None:
-        """Updates the grid."""
-        next_cells = {}
+    def update_cell_state(self, coord: Position, next_state: dict[Position, Cell]) -> None:
+        """Update the state in `next_state` of the cell located at given coord."""
 
-        # Our producer queue.
-        coord_queue = queue.Queue()
+        current_cell = self.get_cell(*coord)
+        new_state = self.rules.apply_rules(current_cell.state, self.get_neighbourhood(*coord))
 
-        # Our function that each consumer thread will execute.
-        def next_state():
-            while True:
-                # Get a task.
-                coord = coord_queue.get()
+        if new_state != self.rules.default_state:
+            next_state[coord] = Cell(*coord, new_state, current_cell.environment_state)
 
-                current_cell = self.get_cell(*coord)
-                new_state = self.rules.apply_rules(current_cell.state, self.get_neighbourhood(*coord))
-
-                if new_state != self.rules.default_state:
-                    next_cells[coord] = Cell(*coord, new_state, current_cell.environment_state)
-
-                # Mark task as done.
-                coord_queue.task_done()
-
-        # Launch an appropriate number of thread.
-        for _ in range(len(os.sched_getaffinity(0))):
-            Thread(target=next_state, daemon=True).start()
-
+    def compute_cells(self) -> Generator[Position]:
+        """Returns a generator containing all cell position to update."""
         coordinates = set()
         for (x, y) in self.cells.keys():
             coordinates.add((x, y))
             for dir in Direction:
                 d_y, d_x = dir.get_coordinates()
-                coordinates.add((int(x + d_x), int(y + d_y)))
+                coord = (int(x + d_x), int(y + d_y))
 
-        # Fill productor queue.
-        for coord in coordinates:
+                # Filter coordinates that are already computed.
+                if coord not in coordinates:
+                    coordinates.add(coord)
+                    yield coord
+
+    def update_no_threading(self) -> dict[Position, Cell]:
+        """Update cells state sequentialy."""
+        next_cells = {}
+
+        for coord in self.compute_cells():
+            self.update_cell_state(coord, next_cells)
+
+        return next_cells
+
+    def update_with_threading(self) -> dict[Position, Cell]:
+        """Update cells state in parallel."""
+        next_cells = {}
+        coord_queue = queue.Queue()  # Our producer queue.
+
+        # Our function that each consumer thread will execute.
+        def next_state():
+            while True:
+                self.update_cell_state(coord_queue.get(), next_cells)
+                coord_queue.task_done()  # Mark task as done.
+
+        # Launch an appropriate number of thread.
+        for _ in range(len(os.sched_getaffinity(0))):
+            t = Thread(target=next_state, daemon=True).start()
+
+        # Fill the producer queue.
+        for coord in self.compute_cells():
             coord_queue.put(coord)
 
         # Wait until queue is empty.
         coord_queue.join()
 
-        self.cells = next_cells
+        return next_cells
+
+    def update(self) -> None:
+        """Updates the grid."""
+        self.cells = self.update_with_threading() if self.threading else self.update_no_threading()
         self.cycle += 1
 
         if self.record_history:

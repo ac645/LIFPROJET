@@ -6,7 +6,7 @@ import pygame_widgets.button
 
 from .cell import Cell
 from .grid import Grid
-from .statistics import DashApp, StatisticsManager, DashThread
+from .statistics import StatisticsManager
 from .types import Color, Position
 
 
@@ -76,7 +76,10 @@ class ButtonsBar:
 class Game:
     """Graphic interface using Pygame with colored environment and an infinite grid."""
 
-    def __init__(self, grid: Grid, simulation_fps=10):
+    def __init__(self,
+                 grid: Grid, *,
+                 debug: bool = False, dash_server: bool = False,
+                 simulation_fps: int = 10):
         self.grid = grid
         self.cell_size = 20
         self.last_update_time = 0
@@ -87,13 +90,16 @@ class Game:
         self.dragging = False
         self.last_mouse_pos = (0, 0)
         self.zoom = 1.0
-        self.debug_mode = False
+        self.debug_mode = debug
 
-        # Dash initialization
-        self.dash_app = DashApp(grid.stats, grid.save)
-        self.dash_thread = DashThread(self.dash_app)
-        self.dash_thread.daemon = True
-        self.dash_thread.start()
+        # Dash initialization (if enables)
+        if dash_server:
+            from .statistics import DashApp, DashThread
+
+            self.dash_app = DashApp(grid.stats, grid.save)
+            self.dash_thread = DashThread(self.dash_app)
+            self.dash_thread.daemon = True
+            self.dash_thread.start()
 
         # Pygame initialization
         pygame.init()
@@ -195,7 +201,6 @@ class Game:
 
     def handle_mouse(self, mouse_pos: Position) -> None:
         """Handles mouse click."""
-
         if self.buttons.pause.contains(mouse_pos):
             self.pause_or_unpause()
         elif self.buttons.step.contains(mouse_pos):
