@@ -245,7 +245,7 @@ class Game:
 
         for index, text in enumerate(stats):
             self.draw_text(text,
-                           (self.screen_width - 275, self.screen_height - 125 + index*30),
+                           (10, self.screen_height - 125 + index*30),
                            (0, 0, 0))
 
     def render_frame(self, events) -> None:
