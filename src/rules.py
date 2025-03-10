@@ -106,7 +106,7 @@ class GameOfLife:
                     (1, 2): Cell(1,2, States.HEALTHY, EnvironmentState.EMPTY), 
                     (2, 2): Cell(2,2, States.HEALTHY, EnvironmentState.EMPTY)
                 }
-        self.spawn_food(cells)
+        #self.spawn_food(cells)
         self.spawn_veins(cells)         
         return cells
 
@@ -164,9 +164,9 @@ class GameOfLife:
             case (EnvironmentState.EMPTY, False):
                 return (255, 255, 255)
             case (EnvironmentState.NUTRIMENTS, True):
-                return (0, 220, 150)
+                return (190, 255, 190)
             case (EnvironmentState.NUTRIMENTS, False):
-                return (0, 120, 50)     
+                return (150, 200, 150)     
             case (EnvironmentState.VEIN, True):
                 return (200, 0, 0)
             case (EnvironmentState.VEIN, False):

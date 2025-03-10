@@ -12,11 +12,11 @@ class Veins:
         self.vein_ressources = vein_ressources
 
     def create_veins(self, current_cell : Position, ressources_left : int, known_cells : dict, last_direction : Direction):
-        print("Ressources:", ressources_left)
+        #print("Ressources:", ressources_left)
         if ressources_left >= 0:
             dice_roll = rnd.randint(1, 100)
             if dice_roll <= self.expand:  ## TODO : Implémenter les dice rolls, faut il enlever l'init de la class veins ?
-                print("EXPAND")
+                #print("EXPAND")
                 expanded_position, last_direction = Veins.choose_vein(self, current_cell, known_cells, last_direction)
                 if expanded_position != None:
                     default_vein = Cell(expanded_position[0], expanded_position[1], 
@@ -24,12 +24,24 @@ class Veins:
                     current_vein = known_cells.get((expanded_position[0], expanded_position[1])
                                                    , default_vein)
                     known_cells[(current_vein.x, current_vein.y)] = current_vein
+                    known_cells[(current_vein.x, current_vein.y)].environment_state = EnvironmentState.VEIN
                     ressources_left -= 1
+                    for direction in Direction:
+                        y, x = direction.get_coordinates()
+                        if (current_vein.x + x, current_vein.y + y) not in known_cells:
+                            nutrition_default_cell = Cell(current_vein.x + x, current_vein.y + y,
+                                                 GameOfLifeState.DEAD, EnvironmentState.NUTRIMENTS)
+                            nutrition_current_cell = known_cells.get((current_vein.x + x, current_vein.y + y)
+                                                   , nutrition_default_cell)
+                            known_cells[(current_vein.x + x, current_vein.y + y)] = nutrition_current_cell
+
                     Veins.create_veins(self, expanded_position, ressources_left, known_cells, last_direction)
             elif dice_roll <= self.divide + self.expand:
-                print("DIVIDE") 
-                divided_position1, last_direction1 = Veins.choose_vein(self, current_cell, known_cells, last_direction)
-                divided_position2, last_direction2 = Veins.choose_vein(self, current_cell, known_cells, last_direction)
+                #print("DIVIDE") 
+                divided_position1, last_direction1 = Veins.choose_vein(self, current_cell, 
+                                                                       known_cells, last_direction)
+                divided_position2, last_direction2 = Veins.choose_vein(self, current_cell, 
+                                                                       known_cells, last_direction)
                 if divided_position1 != None and divided_position2 != None:
                     default_vein1 = Cell(divided_position1[0], divided_position1[1], 
                                         GameOfLifeState.DEAD, EnvironmentState.VEIN)
@@ -51,13 +63,14 @@ class Veins:
 
             else:
                 if ressources_left < self.vein_ressources / 10:
-                    print("STOP")
+                    #print("STOP")
                     return
                 else :
                     Veins.create_veins(self, current_cell, ressources_left, known_cells, last_direction)
             
-    def choose_vein(self, current_cell : Position, known_cells : dict, last_direction : Direction) -> {Position, Direction}:
-        print("current cell ", current_cell)
+    def choose_vein(self, current_cell : Position, known_cells : dict, 
+                    last_direction : Direction) -> {Position, Direction}:
+        #print("current cell ", current_cell)
         possible_directions = list(Direction)
         last_direction_index = possible_directions.index(last_direction)
         priority_possible_directions = [
@@ -72,35 +85,30 @@ class Veins:
                     choix = last_direction
                 else:
                     choix = rnd.choice(priority_possible_directions)
-                    print("direction aléatoire prioritaire", choix)
+                    #print("direction aléatoire prioritaire", choix)
                 priority_possible_directions.remove(choix)
                 possible_directions.remove(choix)
                 y, x = choix.get_coordinates()
                 next_cell = (current_cell[0] + x,
                             current_cell[1] + y)
-                print("cellule pointee ", next_cell)
+                #print("cellule pointee ", next_cell)
                 if (next_cell not in known_cells or 
                     known_cells[(next_cell[0], next_cell[1])].environment_state != EnvironmentState.VEIN):
                         return next_cell, choix
             
             elif len(possible_directions) != 0:
                 choix = rnd.choice(possible_directions)
-                print("direction aléatoire", choix)
+                #print("direction aléatoire", choix)
                 possible_directions.remove(choix)
                 y, x = choix.get_coordinates()
                 next_cell = (current_cell[0] + x,
                             current_cell[1] + y)
-                print("cellule pointee ", next_cell)
+                #print("cellule pointee ", next_cell)
                 if (next_cell not in known_cells or 
                     known_cells[(next_cell[0], next_cell[1])].environment_state != EnvironmentState.VEIN):
                         return next_cell, choix
             else:
-                print("Veine congestionnée")
+                #print("Veine congestionnée")
                 return None, last_direction
 
-
-            #if next_cell not in known_cells:
-            #    known_cells[next_cell] = [GameOfLifeState.DEAD, EnvironmentState.VEIN]
-            #    isCellChosen = True
-            #elif known_cells[next_cell][1] != EnvironmentState.VEIN:
-            #    known_cells[next_cell][1] = EnvironmentState.VEIN                  
+##TODO: Corriger le bug de la veine qui saute           
