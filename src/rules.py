@@ -7,6 +7,8 @@ from .types import Color, Neighbours, Position
 
 
 class Rules:
+    name = "Default rules."
+
     class DefaultEnvState(Enum):
         EMPTY = 0
 
@@ -159,20 +161,28 @@ class GameOfLife(Rules):
 
 
 class ClassicGameOfLife(GameOfLife):
+    name = "Jeu de la vie"
+
     def __init__(self):
         super().__init__(survival=(2, 3), birth=(3, ), richness=0)
 
 
 class HighLife(GameOfLife):
+    name = "Jeu de la vie (variante HighLife)"
+
     def __init__(self):
         super().__init__(survival=(2, 3), birth=(3, 6), richness=0)
 
 
 class DayAndNight(GameOfLife):
+    name = "Jeu de la vie (variante Day & Night)"
+
     def __init__(self):
         super().__init__(survival=(3, 4, 6, 7, 8), birth=(3, 6, 7, 8), richness=0)
 
 class SurvivalOfTheEnvironment(GameOfLife):
+    name = "Survivant de l'environnement"
+
     def __init__(self):
         super().__init__(survival=(2, 3), birth=(3, ), richness=30)
 
@@ -185,6 +195,8 @@ class States(Enum):
 
 
 class SquidGame:
+    name = "Squid game"
+
     def __init__(self):
         ...
 

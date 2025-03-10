@@ -237,20 +237,22 @@ class Game:
     def render_stats(self) -> None:
         stats = (
             f"Cycle: {self.grid.cycle}",
+            f"Règles: {self.grid.rules.name}"
         )
 
         debug_stats = (
+            f"Cellules: {len(self.grid.cells)}",
             f"Simulation: {1000/self.simulation_interval:.2f} FPS",
-            f"Rendering: {self.clock.get_fps():.2f} FPS",
-            f"Cell(s): {len(self.grid.cells)}",
+            f"Plateau: {self.clock.get_fps():.2f} FPS"
         )
 
         if self.debug_mode:
             stats += debug_stats
 
+        height = self.screen_height - len(stats)*30 - 5
         for index, text in enumerate(stats):
             self.draw_text(text,
-                           (10, self.screen_height - 125 + index*30),
+                           (10, height + index*30),
                            (0, 0, 0))
 
     def render_frame(self, events) -> None:
