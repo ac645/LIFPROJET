@@ -67,7 +67,7 @@ class Veins:
 
             else:
                 if ressources_left <= (self.vein_ressources / 1000):
-                    print("STOP")
+                    #print("STOP")
                     return
                 else :
                     Veins.create_veins(self, current_cell, ressources_left, known_cells, last_direction)

@@ -28,7 +28,7 @@ def generate_suitable_filename(base_fname: str):
 
 
 class Grid:
-    ##cells_dict = {}
+    cells_dict = {}
 
     def __init__(self,
                  rules: Rules, *,
@@ -85,12 +85,13 @@ class Grid:
         """Update the state in `next_state` of the cell located at given coord."""
 
         current_cell = self.get_cell(*coord)
-        new_state = self.rules.apply_rules(current_cell.state, self.get_neighbourhood(*coord))
+        new_state = self.rules.apply_rules(current_cell.state, self.get_neighbourhood(*coord), current_cell.environment_state)
+        if (new_state[0] != self.rules.default_state) or (new_state[1] != self.rules.default_environment_state):
+            next_state[coord] = Cell(*coord, new_state[0], current_cell.environment_state)
+                  
+            
 
-        if new_state != self.rules.default_state:
-            next_state[coord] = Cell(*coord, new_state, current_cell.environment_state)
-
-    def compute_cells(self) -> Generator[Position]:
+    def compute_cells(self) -> Generator[Position, None, None]:
         """Returns a generator containing all cell position to update."""
         coordinates = set()
         for (x, y) in self.cells.keys():

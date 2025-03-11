@@ -103,7 +103,7 @@ class GameOfLife(Rules):
 
     @property
     def default_state(self):
-        return GameOfLifeState.DEAD
+        return States.DEAD
 
     @property
     def weights(self) -> list[int]:
@@ -122,17 +122,17 @@ class GameOfLife(Rules):
         #self.spawn_food(cells)
         self.spawn_veins(cells)         
         return cells
-
-    def spawn_food(self, already_setted_cells : dict):
-        while self.richness > 0:
-            (x, y) = (random.randint(0,50), random.randint(0,50))
-            if (x, y) not in already_setted_cells:
-                already_setted_cells[(x, y)] = Cell(x, y, States.DEAD, EnvironmentState.NUTRIMENTS)
-                self.richness -= 1
-            else:
-                if already_setted_cells[(x, y)].environment_state == EnvironmentState.EMPTY:
-                    already_setted_cells[(x, y)].environment_state = EnvironmentState.NUTRIMENTS
-
+#
+#    def spawn_food(self, already_setted_cells : dict):
+#        while self.richness > 0:
+#            (x, y) = (random.randint(0,50), random.randint(0,50))
+#            if (x, y) not in already_setted_cells:
+#                already_setted_cells[(x, y)] = Cell(x, y, States.DEAD, EnvironmentState.NUTRIMENTS)
+#                self.richness -= 1
+#            else:
+#                if already_setted_cells[(x, y)].environment_state == EnvironmentState.EMPTY:
+#                    already_setted_cells[(x, y)].environment_state = EnvironmentState.NUTRIMENTS
+#
     def spawn_veins(self, already_setted_cells : dict):
             Veins.create_veins(self, (5,5), self.vein_ressources, already_setted_cells, Direction.E)
 
@@ -224,7 +224,7 @@ class SurvivalOfTheEnvironment(GameOfLife):
     name = "Survivant de l'environnement"
 
     def __init__(self):
-        super().__init__(survival=(2, 3), birth=(3, ), richness=80, expand=990, divide=9, vein_ressources = 5000)
+        super().__init__(survival=(2, 3), birth=(3, ), richness=0, expand=990, divide=9, vein_ressources = 5000)
 
     @property
     def env_states(self) -> EnumType:
@@ -240,7 +240,6 @@ class SurvivalOfTheEnvironment(GameOfLife):
     
     def apply_rules(self, current_state: Enum, neighbours: Neighbours, current_environment_state: Enum) -> list[Enum]:
         HEALTHY_count = count(States.HEALTHY, neighbours)
-
         if current_state == States.HEALTHY:
             return [(States.HEALTHY
                     if HEALTHY_count in self.survival   
@@ -251,7 +250,7 @@ class SurvivalOfTheEnvironment(GameOfLife):
                     if HEALTHY_count in self.birth
                     else States.DEAD),
                     current_environment_state]
-
+    
 
 
 class SquidGame:

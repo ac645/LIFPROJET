@@ -109,8 +109,8 @@ class Game:
         # Base dimensions for rendering the visible area
         self.screen_width = 1000
         self.screen_height = 800
-        self.camera_x = self.screen_width // 2 // self.cell_size
-        self.camera_y = self.screen_height // 2 // self.cell_size
+        self.camera_x = 0 #self.screen_width // 2 // self.cell_size
+        self.camera_y = 0 #self.screen_height // 2 // self.cell_size
 
         self.screen = pygame.display.set_mode((self.screen_width, self.screen_height))
         pygame.display.set_caption("Cell Game")

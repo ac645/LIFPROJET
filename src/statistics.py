@@ -308,4 +308,4 @@ class DashThread(threading.Thread):
         self.dash_app = dash_app
 
     def run(self):
-        self.dash_app.app.run_server(debug=False, use_reloader=False)
+        self.dash_app.app.run_server(debug=False, use_reloader=False) # type: ignore
