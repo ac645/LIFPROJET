@@ -16,12 +16,12 @@ class Rules:
         DEAD = 0
 
     def is_considered_empty(self, state: Enum) -> bool:
-        return state == DefaultEnvState.EMPTY
+        return state == self.DefaultEnvState.EMPTY
 
     @property
     def states(self) -> EnumType:
         """Must return all states that a cell can have."""
-        return DefaultCellState
+        return self.DefaultCellState
 
     @property
     def default_state(self):
@@ -67,7 +67,7 @@ class Rules:
 
     def apply_rules(self, current_state: Enum, neighbours: Neighbours) -> Enum:
         """Give the next cell's state according its neighbourhood"""
-        return DefaultCellState.DEAD
+        return self.DefaultCellState.DEAD
 
 def count(state: Enum, neighbours: Neighbours) -> int:
     return sum(1 for neighbour in neighbours.values() if neighbour.state == state)
