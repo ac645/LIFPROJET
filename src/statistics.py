@@ -2,14 +2,12 @@
 
 import base64
 import csv
-import dash
-from dash import dcc, html, Input, Output, State
 import dataclasses
 from enum import Enum, EnumType
-from flask import Flask
 import io
 import json
 import threading
+import zipfile
 
 import dash
 from dash import dcc, html, Input, Output, State
@@ -17,8 +15,6 @@ from flask import Flask
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
-import threading
-import zipfile
 
 from .types import Grid
 from .rules import Rules
@@ -67,7 +63,6 @@ class StatisticsManager:
 
     def write(self, filename: str, grid: Grid, rules: Rules) -> None:
         """Write statistics in CSV format in given filename computed on grid."""
-
         self.cycle = 0
 
         with open(filename, "w", newline="") as f:
@@ -184,16 +179,16 @@ class DashApp:
     def setup_callbacks(self):
         @self.app.callback(
             [Output('pie-chart', 'figure'),
-             Output('line-chart', 'figure'),
-             Output('cycle-slider', 'max'),
-             Output('cycle-slider', 'marks'),
-             Output('debug-output', 'children')],
+            Output('line-chart', 'figure'),
+            Output('cycle-slider', 'max'),
+            Output('cycle-slider', 'marks'),
+            Output('debug-output', 'children')],
             [Input('interval', 'n_intervals'),
-             Input('cycle-slider', 'value'),
-             Input('upload-csv', 'contents'),
-             Input('upload-json', 'contents')],
+            Input('cycle-slider', 'value'),
+            Input('upload-csv', 'contents'),
+            Input('upload-json', 'contents')],
             [State('upload-csv', 'filename'),
-             State('upload-json', 'filename')]
+            State('upload-json', 'filename')]
         )
         def update_graphs(n_intervals, selected_cycle, csv_contents, json_contents, csv_filename, json_filename):
             ctx = dash.callback_context
