@@ -1,58 +1,127 @@
+from dataclasses import dataclass
+
 import pygame
 import pygame_widgets
-from pygame_widgets.button import Button
+import pygame_widgets.button
 
 from .cell import Cell
 from .grid import Grid
+from .statistics import StatisticsManager
 from .types import Color, Position
+
+
+class Button:
+    """Overlays on pygame widgets button."""
+    def __init__(self, screen, x: int, y: int, width: int, height: int, **kwargs):
+        self.screen = screen
+        self.x = x
+        self.y = y
+        self.width = width
+        self.height = height
+        self.widget = pygame_widgets.button.Button(screen, x, y, width, height, **kwargs)
+
+    def contains(self, pos: Position) -> bool:
+        """Is given position is contained in button area."""
+        return self.widget.contains(*pos)
+
+    def set_image(self, path: str) -> None:
+        """Set button image."""
+        image = pygame.image.load(path)
+        self.image = pygame.transform.scale(image, (self.width - 10, self.height - 10))
+
+    def render(self) -> None:
+        """Render the button on screen."""
+        self.screen.blit(self.image, (self.x + 5, self.y + 5))
+
+
+@dataclass
+class ButtonsBar:
+    """Encapsulate a bar with several buttons."""
+    pause: Button
+    step: Button
+    reset: Button
+    record: Button
+    random: Button
+
+    def __init__(self, screen):
+        labels = {
+            "pause": "./sprites/pause.png",
+            "step": "./sprites/next.png",
+            "reset": "./sprites/sponge.png",
+            "record": "./sprites/camera.png",
+            "random": "./sprites/dice.png"
+        }
+
+        button_width, button_height = (50, 50)
+        x = screen.get_size()[0] - button_width - 8
+
+        self.buttons = []
+        for i, (label, image_path) in enumerate(labels.items()):
+            button = Button(screen,
+                            x, 40 + ((button_height+10)*i),
+                            button_width, button_height,
+                            inactiveColour=(200, 200, 200))
+            button.set_image(image_path)
+
+            setattr(self, label, button)
+            self.buttons.append(button)
+
+    def render(self, events):
+        """Update and render buttons on screen."""
+        pygame_widgets.update(events)
+        for button in self.buttons:
+            button.render()
 
 
 class Game:
     """Graphic interface using Pygame with colored environment and an infinite grid."""
 
-    def __init__(self, grid: Grid, simulation_fps=10):
+    def __init__(self,
+                 grid: Grid, *,
+                 debug: bool = False, dash_server: bool = False,
+                 simulation_fps: int = 10):
         self.grid = grid
         self.cell_size = 20
         self.last_update_time = 0
-        self.simulation_interval = 1000 / simulation_fps  # time between updates in ms
+        self.simulation_interval = 1000 / simulation_fps  # Time between updates in ms
         self.actual_fps = 30
         self.clock = pygame.time.Clock()
         self.fps_text_position = (10, 40)
         self.dragging = False
         self.last_mouse_pos = (0, 0)
         self.zoom = 1.0
-        self.debug_mode = False
+        self.debug_mode = debug
+
+        # Dash initialization (if enables)
+        if dash_server:
+            from .statistics import DashApp, DashThread
+
+            self.dash_app = DashApp(grid.stats, grid.save)
+            self.dash_thread = DashThread(self.dash_app)
+            self.dash_thread.daemon = True
+            self.dash_thread.start()
 
         # Pygame initialization
         pygame.init()
         pygame.font.init()
-        self.font = pygame.font.SysFont('Arial', 24)
+        self.font = pygame.font.SysFont("Arial", 24)
 
         # Base dimensions for rendering the visible area
-        self.base_width = 1000
-        self.base_height = 800
-        self.screen_width = self.base_width + 300
-        self.screen_height = self.base_height
-        self.camera_x = 0 #self.base_width // 2 // self.cell_size
-        self.camera_y = 0 #self.base_height // 2 // self.cell_size
+        self.screen_width = 1000
+        self.screen_height = 800
+        self.camera_x = self.screen_width // 2 // self.cell_size
+        self.camera_y = self.screen_height // 2 // self.cell_size
 
         self.screen = pygame.display.set_mode((self.screen_width, self.screen_height))
         pygame.display.set_caption("Cell Game")
 
-        self.buttons = self.create_all_buttons()
+        self.buttons = ButtonsBar(self.screen)
         self.running = True
 
-    def create_all_buttons(self) -> dict[str, Button]:
-        """Returns a dict composed of labeled buttons."""
-
-        x_pos = self.base_width + 20
-        return {
-            "pause": Button(self.screen, x_pos, 50, 260, 60, text="Pause"),
-            "step": Button(self.screen, x_pos, 120, 260, 60, text="Step"),
-            "reset": Button(self.screen, x_pos, 190, 260, 60, text="Reset"),
-            "record": Button(self.screen, x_pos, 260, 260, 60, text="Record"),
-            "random": Button(self.screen, x_pos, 330, 260, 60, text="Random")
-        }
+    def pause_or_unpause(self) -> None:
+        self.grid.paused = not self.grid.paused
+        filename = "play.png" if self.grid.paused else "pause.png"
+        self.buttons.pause.set_image(f"./sprites/{filename}")
 
     def draw_text(self, text: str, position: Position, color: Color) -> None:
         """Draws the given text at given position."""
@@ -75,7 +144,7 @@ class Game:
                     self.handle_grid_interaction()
 
                     if event.type == pygame.MOUSEBUTTONDOWN:
-                        self.handle_button_clicks(mouse_pos)
+                        self.handle_mouse(mouse_pos)
 
                 case pygame.MOUSEBUTTONDOWN if event.button == 3:
                     self.dragging = True
@@ -112,6 +181,8 @@ class Game:
 
                         case pygame.K_d:
                             self.debug_mode = not self.debug_mode
+                        case pygame.K_SPACE:
+                            self.debug_mode = not self.debug_mode
 
                         case pygame.K_EQUALS if event.mod & pygame.KMOD_CTRL:
                             self.simulation_interval = max(50, self.simulation_interval - 50)
@@ -128,82 +199,76 @@ class Game:
             new_state = self.grid.rules.on_left_click() if pygame.mouse.get_pressed()[0] else self.grid.rules.on_right_click()
             self.grid.cells[(grid_x, grid_y)] = Cell(grid_x, grid_y, new_state, self.grid.rules.default_environment_state)
 
-    def handle_button_clicks(self, mouse_pos: Position) -> None:
+    def handle_mouse(self, mouse_pos: Position) -> None:
         """Handles mouse click."""
-        x, y = mouse_pos
-
-        if self.buttons['pause'].contains(x, y):
-            self.grid.paused = not self.grid.paused
-            label = "Resume" if self.grid.paused else "Pause"
-            self.buttons['pause'].setText(label)
-        elif self.buttons['step'].contains(x, y):
+        if self.buttons.pause.contains(mouse_pos):
+            self.pause_or_unpause()
+        elif self.buttons.step.contains(mouse_pos):
             self.grid.update()
             self.grid.paused = True
-        elif self.buttons['reset'].contains(x, y):
+        elif self.buttons.reset.contains(mouse_pos):
             self.grid.reset()
-        elif self.buttons['random'].contains(x, y):
+        elif self.buttons.random.contains(mouse_pos):
             self.grid.populate_random(
                 self.camera_x,
                 self.camera_y,
-                self.base_width,
-                self.base_height,
+                self.screen_width,
+                self.screen_height,
                 self.cell_size
             )
-        elif self.buttons['record'].contains(x, y):
+        elif self.buttons.record.contains(mouse_pos):
             if self.grid.record_history:
                 self.grid.record_off()
             else:
                 self.grid.record_on()
 
             record_color = (0, 255, 0) if self.grid.record_history else (200, 200, 200)
-            self.buttons['record'].inactiveColour = record_color
+            self.buttons.record.widget.inactiveColour = record_color
 
     def update(self) -> None:
-        """Updates game if its not paused."""
-
+        """Updates game, if its not paused."""
         current_time = pygame.time.get_ticks()
-        # Simulation update only if interval has elapsed
-        if (not self.grid.paused
-           and current_time - self.last_update_time >= self.simulation_interval):
+
+        elapsed = current_time - self.last_update_time
+        if (not self.grid.paused and elapsed >= self.simulation_interval):
             self.grid.update()
             self.last_update_time = current_time
 
-    def render_stats(self):
+    def render_stats(self) -> None:
         stats = (
             f"Cycle: {self.grid.cycle}",
+            f"Règles: {self.grid.rules.name}"
         )
 
         debug_stats = (
+            f"Cellules: {len(self.grid.cells)}",
             f"Simulation: {1000/self.simulation_interval:.2f} FPS",
-            f"Rendering: {self.clock.get_fps():.2f} FPS"
+            f"Plateau: {self.clock.get_fps():.2f} FPS"
         )
 
         if self.debug_mode:
             stats += debug_stats
 
+        height = self.screen_height - len(stats)*30 - 5
         for index, text in enumerate(stats):
             self.draw_text(text,
-                           (self.screen_width - 275, 400 + index*30),
+                           (10, height + index*30),
                            (0, 0, 0))
 
     def render_frame(self, events) -> None:
         """Drawing routine."""
         self.screen.fill((255, 255, 255))
         start_x = int(self.camera_x)
-        end_x = int(self.camera_x + self.base_width / self.cell_size) + 1
+        end_x = int(self.camera_x + self.screen_width / self.cell_size) + 1
         start_y = int(self.camera_y)
-        end_y = int(self.camera_y + self.base_height / self.cell_size) + 1
-
-        # Draw app name.
-        self.draw_text("Cellz version bêta", (self.base_width + 25, 5), (0, 0, 0))
+        end_y = int(self.camera_y + self.screen_height / self.cell_size) + 1
 
         for y in range(start_y, end_y):
             for x in range(start_x, end_x):
                 screen_x = (x - self.camera_x) * self.cell_size
                 screen_y = (y - self.camera_y) * self.cell_size
 
-                default_cell = Cell(x, y, self.grid.rules.default_state, self.grid.rules.default_environment_state)
-                cell = self.grid.cells.get((x, y), default_cell)
+                cell = self.grid.get_cell(x, y)
 
                 # Determine hover status
                 mouse_grid_x = int(pygame.mouse.get_pos()[0] / self.cell_size + self.camera_x)
@@ -224,18 +289,21 @@ class Game:
             pygame.draw.line(self.screen,
                              (200, 200, 200),
                              (screen_x, 0),
-                             (screen_x, self.base_height))
+                             (screen_x, self.screen_height))
 
         for y in range(start_y, end_y + 1):
             screen_y = (y - self.camera_y) * self.cell_size
             pygame.draw.line(self.screen,
                              (200, 200, 200),
                              (0, screen_y),
-                             (self.base_width, screen_y))
+                             (self.screen_width, screen_y))
+
+        # Draw app name.
+        self.draw_text("Cellz version bêta", (self.screen_width - 225, 5), (0, 0, 0))
 
         self.render_stats()
+        self.buttons.render(events)
 
-        pygame_widgets.update(events)
         pygame.display.update()
 
 
@@ -247,5 +315,5 @@ class Game:
             self.handle_events(events)
             self.update()
             self.render_frame(events)
-        pygame.quit()
 
+        pygame.quit()

@@ -11,28 +11,44 @@ from .direction import Direction
 
 
 class Rules:
+    name = "Default rules."
+
+    class DefaultEnvState(Enum):
+        EMPTY = 0
+
+    class DefaultCellState(Enum):
+        DEAD = 0
+
     def is_considered_empty(self, state: Enum) -> bool:
-        ...
+        return state == self.DefaultEnvState.EMPTY
 
     @property
     def states(self) -> EnumType:
         """Must return all states that a cell can have."""
-        ...
+        return self.DefaultCellState
+
+    @property
+    def default_state(self):
+        return list(self.states)[0]
 
     @property
     def env_states(self) -> EnumType:
         """Must return all states that environment can have."""
-        ...
+        return self.DefaultEnvState
+
+    @property
+    def default_environment_state(self):
+        return list(self.env_states)[0]
 
     @property
     def weights(self) -> list[int]:
         """Returns the weights associated with states."""
-        ...
+        return [100]
 
     @property
     def spawn(self) -> dict[Position, list[Enum]]:
         """Default grid configuration (can be an empty list)."""
-        ...
+        return []
 
     @property
     def spawn_food(self, already_setted_cells : dict):
@@ -44,7 +60,6 @@ class Rules:
         """Give certain cells the vein state"""
         ...
 
-
     def on_left_click(self) -> Enum:
         """Give a state to a cell when the left mouse button is clicked."""
         ...
@@ -54,23 +69,21 @@ class Rules:
         ...
 
     def colorize_cell(state: Enum, hover: bool) -> Color:
-        ...
+        return (0, 0, 0)
 
-    def colorize_env(env_state: Enum, hover: bool) -> Color:
+    def colorize_env(self, env_state: Enum, hover: bool) -> Color:
         """Colours a cell depending of its state and hover status."""
-        ...
+        return (200, 200, 200) if hover else (255, 255, 255)
 
     def apply_rules(self, current_state: Enum, neighbours: Neighbours, current_environment_state: Enum) -> list[Enum]:
         """Give the next cell's state according its neighbourhood"""
-        ...
-
+        return self.DefaultCellState.DEAD
 
 def count(state: Enum, neighbours: Neighbours) -> int:
     return sum(1 for neighbour in neighbours.values() if hasattr(neighbour, 'state') 
                and neighbour.state == state)
 
-
-class GameOfLife:
+class GameOfLife(Rules):
     """Game of life rules."""
 
     def __init__(self, *, survival: tuple[int, ...], birth: tuple[int, ...], richness: int,  expand: int, divide: int, vein_ressources: int):
@@ -89,8 +102,8 @@ class GameOfLife:
         return States
 
     @property
-    def env_state(self) -> EnumType:
-        return EnvironmentState
+    def default_state(self):
+        return GameOfLifeState.DEAD
 
     @property
     def weights(self) -> list[int]:
@@ -188,20 +201,28 @@ class GameOfLife:
 
 
 class ClassicGameOfLife(GameOfLife):
+    name = "Jeu de la vie"
+
     def __init__(self):
         super().__init__(survival=(2, 3), birth=(3, ), richness=0)
 
 
 class HighLife(GameOfLife):
+    name = "Jeu de la vie (variante HighLife)"
+
     def __init__(self):
         super().__init__(survival=(2, 3), birth=(3, 6), richness=0)
 
 
 class DayAndNight(GameOfLife):
+    name = "Jeu de la vie (variante Day & Night)"
+
     def __init__(self):
         super().__init__(survival=(3, 4, 6, 7, 8), birth=(3, 6, 7, 8), richness=0)
 
 class SurvivalOfTheEnvironment(GameOfLife):
+    name = "Survivant de l'environnement"
+
     def __init__(self):
         super().__init__(survival=(2, 3), birth=(3, ), richness=80, expand=990, divide=9, vein_ressources = 5000)
 
@@ -234,6 +255,8 @@ class SurvivalOfTheEnvironment(GameOfLife):
 
 
 class SquidGame:
+    name = "Squid game"
+
     def __init__(self):
         ...
 
@@ -251,7 +274,7 @@ class SquidGame:
     @property
     def default_state(self) -> Enum:
         return list(self.states)[0]
-    
+
     @property
     def default_environment_state(self) -> Enum:
         return list(self.env_states)[0]
@@ -267,7 +290,18 @@ class SquidGame:
         return States.HEALTHY
     def on_right_click(self) -> Enum:
         return States.CANCER
-            
+
+    def cell_color(self, state: Enum, _: bool) -> Color:
+        match state:
+            case States.DEAD:
+                return (255, 255, 255)
+            case States.CANCER:
+                return (0, 0, 0)
+            case States.HEALTHY:
+                return (0, 255, 0)
+            case States.IMMUNE:
+                return (0, 0, 255)
+
     def colorize_cell(self, cell_state: Enum, hover: bool) -> Color:
         match cell_state:
             case States.DEAD:
@@ -296,37 +330,36 @@ class SquidGame:
             case (EnvironmentState.VEIN, False):
                 return (255, 0, 0)
 
-#     def apply_rules(self, current_state: Enum, neighbours: Neighbours, current_environment_state: Enum) -> list[Enum]:
-#         cancer_count = count(States.CANCER, neighbours)
-#         healthy_count = count(States.HEALTHY, neighbours)
-#         immune_count = count(States.IMMUNE, neighbours)
-
-#         match current_state:
-#             case States.HEALTHY:
-#                 if cancer_count > 3:
-#                     return States.CANCER
-#                 elif healthy_count > 6:
-#                     return States.IMMUNE
-#                 else:
-#                     return States.HEALTHY
-#             case States.CANCER:
-#                 if immune_count >= 1 or cancer_count >= 3:
-#                     return States.DEAD
-#                 else:
-#                     return States.CANCER
-#             case States.DEAD:
-#                 if cancer_count >= 5:
-#                     return States.CANCER
-#                 elif healthy_count >= 4:
-#                     return States.HEALTHY
-#                 else:
-#                     return States.DEAD
-#             case States.IMMUNE:
-#                 if healthy_count >= 5:
-#                     return States.DEAD
-#                 elif cancer_count >= 5:
-#                     return States.HEALTHY
-#                 elif immune_count >= 5:
-#                     return States.DEAD
-#                 else:
-#                     return States.IMMUNE
+     def apply_rules(self, current_state: Enum, neighbours: Neighbours, current_environment_state: Enum) -> list[Enum]:
+         cancer_count = count(States.CANCER, neighbours)
+         healthy_count = count(States.HEALTHY, neighbours)
+         immune_count = count(States.IMMUNE, neighbours)
+         match current_state:
+             case States.HEALTHY:
+                 if cancer_count > 3:
+                     return States.CANCER
+                 elif healthy_count > 6:
+                     return States.IMMUNE
+                 else:
+                     return States.HEALTHY
+             case States.CANCER:
+                 if immune_count >= 1 or cancer_count >= 3:
+                     return States.DEAD
+                 else:
+                     return States.CANCER
+             case States.DEAD:
+                 if cancer_count >= 5:
+                     return States.CANCER
+                 elif healthy_count >= 4:
+                     return States.HEALTHY
+                 else:
+                     return States.DEAD
+             case States.IMMUNE:
+                 if healthy_count >= 5:
+                     return States.DEAD
+                 elif cancer_count >= 5:
+                     return States.HEALTHY
+                 elif immune_count >= 5:
+                     return States.DEAD
+                 else:
+                     return States.IMMUNE

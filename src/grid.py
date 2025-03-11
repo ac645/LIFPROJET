@@ -1,15 +1,21 @@
 import copy
+import os
 from pathlib import Path
+import queue
 import random
+from threading import Thread
+from typing import Generator
 
 from .cell import Cell
 from .direction import Direction
+from .rules import Rules
 from .statistics import SaveManager, StatisticsManager
+from .types import Neighbours, Position
 from .rules import Rules, EnvironmentState
-from .types import Neighbours
 
 
 def generate_suitable_filename(base_fname: str):
+    """Generate a filename that is a variation of given name."""
     fname = Path(f"./{base_fname}")
 
     iteration = 1
@@ -22,10 +28,12 @@ def generate_suitable_filename(base_fname: str):
 
 
 class Grid:
-    cells_dict = {}
+    ##cells_dict = {}
 
-    def __init__(self, rules: Rules, record_history: bool=False):
-        self.cells = {}  # {(x, y): Cell}
+    def __init__(self,
+                 rules: Rules, *,
+                 threading: bool = True, record_history: bool=False):
+        self.cells: dict[Position, Cell] = {}
         self.rules = rules
         self.cycle = 0
         self.paused = True
@@ -35,7 +43,7 @@ class Grid:
         
         self.cells = rules.spawn
 
-        self.paused = False
+        self.threading = threading
 
         self.history = []
         self.record_history = record_history
@@ -50,8 +58,17 @@ class Grid:
     def record_off(self) -> None:
         """Sets record mode off."""
         self.record_history = False
-        self.stats.write(generate_suitable_filename("export.csv"), self)
+        self.stats.write(generate_suitable_filename("export.csv"), self, self.rules)
         self.save.serialize(generate_suitable_filename("save.json"), self)
+
+    def get_cell(self, x: int, y: int) -> Cell:
+        """Returns cell at given position if there is any."""
+        cell = self.cells.get((x, y))
+
+        if cell is None:
+            return Cell(x, y, self.rules.default_state, self.rules.default_environment_state)
+        else:
+            return cell
 
     def get_neighbourhood(self, x: int, y: int) -> Neighbours:
         """Gets grid neighbourhood for given cell."""
@@ -60,40 +77,78 @@ class Grid:
             d_y, d_x = direction.get_coordinates()
             new_x = x + d_x
             new_y = y + d_y
-            cell = self.cells.get((new_x, new_y))
-            if cell is None:
-                cell = Cell(new_x, new_y, self.rules.default_state, self.rules.default_environment_state)
-            neighbourhood[direction] = cell
+            neighbourhood[direction] = self.get_cell(new_x, new_y)
 
         return neighbourhood
 
-    def update(self) -> None:
-        """Updates the grid."""
-        next_cells = {}
-        positions_to_evaluate = set()
+    def update_cell_state(self, coord: Position, next_state: dict[Position, Cell]) -> None:
+        """Update the state in `next_state` of the cell located at given coord."""
+
+        current_cell = self.get_cell(*coord)
+        new_state = self.rules.apply_rules(current_cell.state, self.get_neighbourhood(*coord))
+
+        if new_state != self.rules.default_state:
+            next_state[coord] = Cell(*coord, new_state, current_cell.environment_state)
+
+    def compute_cells(self) -> Generator[Position]:
+        """Returns a generator containing all cell position to update."""
+        coordinates = set()
         for (x, y) in self.cells.keys():
-            positions_to_evaluate.add((x, y))
+            coordinates.add((x, y))
             for dir in Direction:
                 d_y, d_x = dir.get_coordinates()
-                positions_to_evaluate.add((x + d_x, y + d_y))
+                coord = (int(x + d_x), int(y + d_y))
 
-        for pos in positions_to_evaluate:
-            x, y = pos
-            default_cell = Cell(x, y, self.rules.default_state, self.rules.default_environment_state)
-            current_cell = self.cells.get((x, y), default_cell)
-            neighbours = self.get_neighbourhood(x, y)
-            if hasattr(current_cell, 'state'):
-                new_state = self.rules.apply_rules(current_cell.state, neighbours, current_cell.environment_state)
-                if new_state != [self.rules.default_state, self.rules.default_environment_state]:
-                    next_cells[(x, y)] = Cell(x, y, new_state[0], new_state[1])
+                # Filter coordinates that are already computed.
+                if coord not in coordinates:
+                    coordinates.add(coord)
+                    yield coord
 
-        self.cells = next_cells
+    def update_no_threading(self) -> dict[Position, Cell]:
+        """Update cells state sequentialy."""
+        next_cells = {}
+
+        for coord in self.compute_cells():
+            self.update_cell_state(coord, next_cells)
+
+        return next_cells
+
+    def update_with_threading(self) -> dict[Position, Cell]:
+        """Update cells state in parallel."""
+        next_cells = {}
+        coord_queue = queue.Queue()  # Our producer queue.
+
+        # Our function that each consumer thread will execute.
+        def next_state():
+            while True:
+                self.update_cell_state(coord_queue.get(), next_cells)
+                coord_queue.task_done()  # Mark task as done.
+
+        # Launch an appropriate number of thread.
+        for _ in range(len(os.sched_getaffinity(0))):
+            t = Thread(target=next_state, daemon=True).start()
+
+        # Fill the producer queue.
+        for coord in self.compute_cells():
+            coord_queue.put(coord)
+
+        # Wait until queue is empty.
+        coord_queue.join()
+
+        return next_cells
+
+    def update(self) -> None:
+        """Updates the grid."""
+        self.cells = self.update_with_threading() if self.threading else self.update_no_threading()
         self.cycle += 1
 
         if self.record_history:
-            self.history.append(copy.deepcopy(self.cells))
+            self.history.append(copy.deepcopy(self.cells)) # TODO: change that
 
-    def populate_random(self, camera_x: float, camera_y: float, base_width: int, base_height: int, cell_size: int) -> None:
+    def populate_random(self,
+                        camera_x: float, camera_y: float,
+                        base_width: int, base_height: int,
+                        cell_size: int) -> None:
         """Populates grid with random cell and environment state centered on the visible area."""
         cols = base_width // cell_size
         rows = base_height // cell_size
