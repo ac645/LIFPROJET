@@ -11,7 +11,7 @@ from .direction import Direction
 from .rules import Rules
 from .statistics import SaveManager, StatisticsManager
 from .types import Neighbours, Position
-from .rules import Rules, EnvironmentState
+from .states import GameOfLifeState
 
 
 def generate_suitable_filename(base_fname: str):
@@ -140,7 +140,17 @@ class Grid:
 
     def update(self) -> None:
         """Updates the grid."""
+        test = []
+        count = 0;
+        test.append(copy.deepcopy(self.cells))
         self.cells = self.update_with_threading() if self.threading else self.update_no_threading()
+        for truc in test:
+            for machin in truc:
+                if machin not in self.cells :
+                    self.cells[machin] = Cell(*machin, GameOfLifeState.DEAD, truc[machin].environment_state)
+                    #self.cells[machin].state = GameOfLifeState.DEAD
+                    count += 1
+        print("BBB", count)
         self.cycle += 1
 
         if self.record_history:
