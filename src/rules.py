@@ -203,7 +203,7 @@ class DayAndNight(GameOfLife):
 
 class SurvivalOfTheEnvironment(GameOfLife):
     def __init__(self):
-        super().__init__(survival=(2, 3), birth=(3, ), richness=80, expand=90, divide=8, vein_ressources = 1500)
+        super().__init__(survival=(2, 3), birth=(3, ), richness=80, expand=990, divide=9, vein_ressources = 5000)
 
     @property
     def env_states(self) -> EnumType:

@@ -13,10 +13,12 @@ class Veins:
 
     def create_veins(self, current_cell : Position, ressources_left : int, known_cells : dict, last_direction : Direction):
         #print("Ressources:", ressources_left)
-        if ressources_left >= 0:
-            dice_roll = rnd.randint(1, 100)
-            if dice_roll <= self.expand:  ## TODO : Implémenter les dice rolls, faut il enlever l'init de la class veins ?
+        if ressources_left > 0:
+            dice_roll = rnd.randint(1, 1000)
+            if dice_roll <= self.expand:
                 #print("EXPAND")
+                known_cells[(current_cell[0], current_cell[1])] = Cell(current_cell[0], current_cell[1], GameOfLifeState.DEAD, EnvironmentState.VEIN)
+                ressources_left -= 1
                 expanded_position, last_direction = Veins.choose_vein(self, current_cell, known_cells, last_direction)
                 if expanded_position != None:
                     default_vein = Cell(expanded_position[0], expanded_position[1], 
@@ -42,6 +44,8 @@ class Veins:
                                                                        known_cells, last_direction)
                 divided_position2, last_direction2 = Veins.choose_vein(self, current_cell, 
                                                                        known_cells, last_direction)
+                known_cells[(current_cell[0], current_cell[1])] = Cell(current_cell[0], current_cell[1], GameOfLifeState.DEAD, EnvironmentState.VEIN)
+
                 if divided_position1 != None and divided_position2 != None:
                     default_vein1 = Cell(divided_position1[0], divided_position1[1], 
                                         GameOfLifeState.DEAD, EnvironmentState.VEIN)
@@ -53,17 +57,17 @@ class Veins:
                                                     , default_vein2)
                     known_cells[(current_vein1.x, current_vein1.y)] = current_vein1
                     known_cells[(current_vein2.x, current_vein2.y)] = current_vein2
-
                     ressources_left -= 2
+
                     Veins.create_veins(self, divided_position1, ressources_left // 2, known_cells, last_direction1)
                     Veins.create_veins(self, divided_position2, ressources_left // 2, known_cells, last_direction2)
-                    ## TODO FINIR LE DIVIDE
                 else:
+                    ressources_left -= 1
                     Veins.create_veins(self, current_cell, ressources_left, known_cells, last_direction)
 
             else:
-                if ressources_left < self.vein_ressources / 10:
-                    #print("STOP")
+                if ressources_left <= (self.vein_ressources / 1000):
+                    print("STOP")
                     return
                 else :
                     Veins.create_veins(self, current_cell, ressources_left, known_cells, last_direction)
@@ -110,5 +114,3 @@ class Veins:
             else:
                 #print("Veine congestionnée")
                 return None, last_direction
-
-##TODO: Corriger le bug de la veine qui saute           
