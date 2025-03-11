@@ -330,7 +330,7 @@ class SquidGame:
             case (EnvironmentState.VEIN, False):
                 return (255, 0, 0)
 
-     def apply_rules(self, current_state: Enum, neighbours: Neighbours, current_environment_state: Enum) -> list[Enum]:
+    def apply_rules(self, current_state: Enum, neighbours: Neighbours, current_environment_state: Enum) -> list[Enum]:
          cancer_count = count(States.CANCER, neighbours)
          healthy_count = count(States.HEALTHY, neighbours)
          immune_count = count(States.IMMUNE, neighbours)
