@@ -67,7 +67,7 @@ class GameOfLife(BaseRules):
 
     class Cell(Enum):
         DEAD = 0
-        ALIVE = 1
+        HEALTHY = 1
 
     def __init__(self, *, survival: tuple[int, ...], birth: tuple[int, ...], richness: int, expand:int, divide:int, vein_ressources:int):
         self.survival = survival
@@ -83,13 +83,12 @@ class GameOfLife(BaseRules):
 
     def spawn(self):
         cells = {}
-        glider = [(1, 0), (2, 1), (0, 2), (1, 2), (2, 2)]
+        glider_pos = [(1, 0), (2, 1), (0, 2), (1, 2), (2, 2)]
         self.spawn_veins(cells)
         return cells
     
 
     def spawn_veins(self, already_setted_cells : dict):
-            print("ok")
             Veins.create_veins(self, (5,5), self.vein_ressources, already_setted_cells, Direction.E)
 
     @property
@@ -97,16 +96,16 @@ class GameOfLife(BaseRules):
         return [0.5, 0.5]
 
     def on_left_click(self):
-        return self.Cell.ALIVE
+        return self.Cell.HEALTHY
 
     def on_right_click(self):
         return self.Cell.DEAD
 
     def colorize_cell(self, state, hover):
         match (state, hover):
-            case (self.Cell.ALIVE, True):
+            case (self.Cell.HEALTHY, True):
                 return  (0, 150, 0)
-            case (self.Cell.ALIVE, False):
+            case (self.Cell.HEALTHY, False):
                 return (0, 255, 0)
             case (self.Cell.DEAD, True):
                 return (200, 200, 200)
@@ -114,14 +113,14 @@ class GameOfLife(BaseRules):
                 return (255, 255, 255)
 
     def apply_rules(self, current_state, neighbours):
-        alive_count = count(self.Cell.ALIVE, neighbours)
+        alive_count = count(self.Cell.HEALTHY, neighbours)
 
-        if current_state == self.Cell.ALIVE:
-            return (self.Cell.ALIVE
+        if current_state == self.Cell.HEALTHY:
+            return (self.Cell.HEALTHY
                     if alive_count in self.survival
                     else self.Cell.DEAD)
         else:
-            return (self.Cell.ALIVE
+            return (self.Cell.HEALTHY
                     if alive_count in self.birth
                     else self.Cell.DEAD)
 
@@ -165,29 +164,26 @@ class SurvivalOfTheEnvironment(GameOfLife):
         VEIN = 2
 
     def colorize_cell(self, cell_state, hover):
-            match cell_state:
-                case self.Cell.DEAD:
+            match cell_state.value:
+                case self.Cell.DEAD.value:
                     return (200, 200, 200) if hover else (255, 255, 255)
-                case self.Cell.CANCER:
+                case self.Cell.CANCER.value:
                     return (50, 50, 50) if hover else (0, 0, 0)
-                case self.Cell.HEALTHY:
+                case self.Cell.HEALTHY.value:
                     return (0, 150, 0) if hover else (0, 255, 0)
-                case self.Cell.IMMUNE:
+                case self.Cell.IMMUNE.value:
                     return (0, 0, 150) if hover else (0, 0, 255)
 
     def colorize_env(self, env_state, hover):
-        print("AAAAAAa", env_state.value)
         match (env_state.value, hover):
             case (self.Env.EMPTY.value, True):
                 return  (200, 200, 200)
             case (self.Env.EMPTY.value, False):
                 return (255, 255, 255)
             case (self.Env.NUTRIMENTS.value, True):
-                print("la")
-                return (0, 220, 150)
+                return (150, 255, 150)
             case (self.Env.NUTRIMENTS.value, False):
-                print("ici")
-                return (0, 120, 50) 
+                return (90, 200, 90) 
             case (self.Env.VEIN.value, True):
                 return (230, 0, 0)
             case (self.Env.VEIN.value, False):
