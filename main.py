@@ -7,4 +7,4 @@ if __name__ == "__main__":
     grid = Grid(rules=SurvivalOfTheEnvironment())
     game = Game(grid)
 
-    game.run()          
+    game.run()
