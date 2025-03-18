@@ -24,8 +24,11 @@ class BaseRules:
     def default_env(self):
         return self.Env.EMPTY
 
-    def is_considered_empty(self, state):
-        return state == self.Cell.DEAD
+    def is_cell_empty(self, cell):
+        return cell == self.Cell.DEAD
+
+    def is_env_empty(self, env):
+        return env == self.Env.EMPTY
 
     def spawn(self):
         return []
@@ -161,8 +164,11 @@ class SquidGame(BaseRules):
     def default_env(self):
         return self.Env.EMPTY
 
-    def is_considered_empty(self, state):
-        return state == self.Cell.DEAD
+    def is_cell_empty(self, cell):
+        return cell == self.Cell.DEAD
+
+    def is_env_empty(self, env):
+        return env == self.Env.EMPTY
 
     def spawn(self):
         return []

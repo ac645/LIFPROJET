@@ -283,7 +283,7 @@ class Game:
                 rect = (screen_x, screen_y, self.cell_size - 1, self.cell_size - 1)
                 pygame.draw.rect(self.screen, env_color, rect)
 
-                if not self.grid.rules.is_considered_empty(cell.environment_state):
+                if not self.grid.rules.is_cell_empty(cell.state):
                     pygame.draw.circle(self.screen,
                                        cell_color,
                                        (screen_x + self.cell_size//2, screen_y + self.cell_size//2),

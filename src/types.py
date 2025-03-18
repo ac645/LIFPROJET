@@ -30,7 +30,10 @@ class Rules(Protocol):
     def default_env(self) -> Env:
         ...
 
-    def is_considered_empty(self, cell: Cell) -> bool:
+    def is_cell_empty(self, cell: Cell) -> bool:
+        ...
+
+    def is_env_empty(self, env: Env) -> bool:
         ...
 
     def spawn(self) -> list[Position, Cell]:

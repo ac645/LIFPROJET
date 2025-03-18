@@ -76,7 +76,6 @@ class Grid:
 
         return neighbourhood
 
-
     def update_cell_state(self, coord: Position, next_state: dict[Position, Cell]) -> None:
         """Update the state in `next_state` of the cell located at given coord."""
         current_cell = self.get_cell(*coord)
@@ -88,7 +87,7 @@ class Grid:
         new_state = self.rules.apply_rules(current_cell.state, self.get_neighbourhood(*coord))
         new_speed = self.rules.get_speed(new_state)
 
-        if new_state != self.rules.default_cell:
+        if not (self.rules.is_cell_empty(current_cell.state) and self.rules.is_env_empty(current_cell.environment_state)):
             new_cell = Cell(*coord, new_state, current_cell.environment_state, speed=new_speed)
             new_cell.last_updated_cycle = self.cycle
             next_state[coord] = Cell(*coord, new_state, current_cell.environment_state)
