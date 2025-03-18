@@ -77,20 +77,30 @@ class Grid:
 
         return neighbourhood
 
+
     def update_cell_state(self, coord: Position, next_state: dict[Position, Cell]) -> None:
         """Update the state in `next_state` of the cell located at given coord."""
-
         current_cell = self.get_cell(*coord)
+        
+        if (self.cycle - current_cell.last_updated_cycle) < current_cell.speed:
+            next_state[coord] = current_cell
+            return
+
         new_state = self.rules.apply_rules(current_cell.state, self.get_neighbourhood(*coord))
-
+        new_speed = self.rules.get_speed(new_state)
+        
         if new_state != self.rules.default_state:
-            next_state[coord] = Cell(*coord, new_state, current_cell.environment_state)
+            new_cell = Cell(*coord, new_state, current_cell.environment_state, speed=new_speed)
+            new_cell.last_updated_cycle = self.cycle
+            next_state[coord] = new_cell
 
-    def compute_cells(self) -> Generator[Position]:
+    def compute_cells(self) -> Generator[Position, None, None]:
         """Returns a generator containing all cell position to update."""
         coordinates = set()
         for (x, y) in self.cells.keys():
-            coordinates.add((x, y))
+            if (x, y) not in coordinates:
+                coordinates.add((x, y))
+                yield (x, y)
             for dir in Direction:
                 d_y, d_x = dir.get_coordinates()
                 coord = (int(x + d_x), int(y + d_y))
@@ -159,7 +169,8 @@ class Grid:
                 if random.random() < 0.3:
                     cell_state = random.choices(list(self.rules.states), weights=self.rules.weights)[0]
                     env_state = random.choice(list(self.rules.env_states))
-                    self.cells[(x, y)] = Cell(x, y, cell_state, env_state)
+                    speed = self.rules.get_speed(cell_state)
+                    self.cells[(x, y)] = Cell(x, y, cell_state, env_state, speed=speed)
 
     def reset(self) -> None:
         """Resets grid to its default state."""

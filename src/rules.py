@@ -68,6 +68,10 @@ class Rules:
     def apply_rules(self, current_state: Enum, neighbours: Neighbours) -> Enum:
         """Give the next cell's state according its neighbourhood"""
         return self.DefaultCellState.DEAD
+    
+    def get_speed(self, state: Enum) -> int:
+        """Returns the cell's speed evolution"""
+        return 1
 
 def count(state: Enum, neighbours: Neighbours) -> int:
     return sum(1 for neighbour in neighbours.values() if neighbour.state == state)
@@ -302,3 +306,15 @@ class SquidGame:
                     return States.DEAD
                 else:
                     return States.IMMUNE
+                
+    def get_speed(self, state: Enum) -> int:
+        match state:
+            case States.CANCER:
+                return 1
+            case States.HEALTHY:
+                return 2
+            case States.IMMUNE:
+                return 3
+            case _:
+                return 1
+
