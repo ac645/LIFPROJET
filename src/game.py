@@ -279,7 +279,7 @@ class Game:
 
                 cell_color = self.grid.rules.colorize_cell(cell.state, is_hover)
                 env_color = self.grid.rules.colorize_env(cell.environment_state, is_hover)
-
+                print(env_color)
                 rect = (screen_x, screen_y, self.cell_size - 1, self.cell_size - 1)
                 pygame.draw.rect(self.screen, env_color, rect)
 

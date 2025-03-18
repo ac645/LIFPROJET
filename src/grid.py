@@ -37,6 +37,7 @@ class Grid:
         self.offset_x = 0
         self.offset_y = 0
         self.reset()
+        self.cells = self.rules.spawn()
 
         self.threading = threading
 
@@ -173,8 +174,4 @@ class Grid:
     def reset(self) -> None:
         """Resets grid to its default state."""
         self.cells.clear()
-
-        for (x, y), state in self.rules.spawn():
-            self.cells[(x, y)] = Cell(x, y, state, self.rules.default_env)
-
         self.cycle = 0

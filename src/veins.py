@@ -12,7 +12,6 @@ class Veins:
         self.vein_ressources = vein_ressources
 
     def create_veins(self, current_cell : Position, ressources_left : int, known_cells : dict, last_direction : Direction):
-        #print("Ressources:", ressources_left)
         if ressources_left > 0:
             dice_roll = rnd.randint(1, 1000)
             if dice_roll <= self.expand:
