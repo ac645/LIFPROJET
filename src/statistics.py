@@ -16,8 +16,7 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 
-from .types import Grid
-from .rules import Rules
+from .types import Grid, Rules
 
 
 def key_name(state: Enum):
@@ -45,11 +44,11 @@ class StatisticsManager:
             setattr(stats, key, getattr(stats, key) + 1)
 
         # not yet implemented
-        # setattr(stats, key_name(rules.default_state), dead_cells)
+        # setattr(stats, key_name(rules.default_cell), dead_cells)
 
         self.current_stats = {
             state: getattr(stats, key_name(state))
-            for state in self.states
+            for state in self.Cell
         }
 
         new_row = pd.DataFrame([{

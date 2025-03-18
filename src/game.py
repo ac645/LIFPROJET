@@ -198,8 +198,9 @@ class Game:
 
             new_state = self.grid.rules.on_left_click() if pygame.mouse.get_pressed()[0] else self.grid.rules.on_right_click()
             new_speed = self.grid.rules.get_speed(new_state)
-            self.grid.cells[(grid_x, grid_y)] = Cell(grid_x, grid_y, new_state, self.grid.rules.default_environment_state, speed=new_speed)
-                    
+
+            self.grid.cells[(grid_x, grid_y)] = Cell(grid_x, grid_y, new_state, self.grid.rules.default_env, speed=new_speed)
+
     def handle_mouse(self, mouse_pos: Position) -> None:
         """Handles mouse click."""
         if self.buttons.pause.contains(mouse_pos):
@@ -282,8 +283,11 @@ class Game:
                 rect = (screen_x, screen_y, self.cell_size - 1, self.cell_size - 1)
                 pygame.draw.rect(self.screen, env_color, rect)
 
-                if not self.grid.rules.is_considered_empty(cell.state):
-                    pygame.draw.circle(self.screen, cell_color, (screen_x + self.cell_size//2, screen_y + self.cell_size//2), int(self.cell_size/2.5))
+                if not self.grid.rules.is_considered_empty(cell.environment_state):
+                    pygame.draw.circle(self.screen,
+                                       cell_color,
+                                       (screen_x + self.cell_size//2, screen_y + self.cell_size//2),
+                                       int(self.cell_size/2.5))
 
         for x in range(start_x, end_x + 1):
             screen_x = (x - self.camera_x) * self.cell_size

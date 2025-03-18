@@ -8,9 +8,8 @@ from typing import Generator
 
 from .cell import Cell
 from .direction import Direction
-from .rules import Rules
 from .statistics import SaveManager, StatisticsManager
-from .types import Neighbours, Position
+from .types import Neighbours, Position, Rules
 
 
 def generate_suitable_filename(base_fname: str):
@@ -45,7 +44,7 @@ class Grid:
         self.record_history = record_history
 
         self.save = SaveManager()
-        self.stats = StatisticsManager(self.cycle, self.rules.states)
+        self.stats = StatisticsManager(self.cycle, self.rules.Cell)
 
     def record_on(self) -> None:
         """Sets record mode on."""
@@ -62,7 +61,7 @@ class Grid:
         cell = self.cells.get((x, y))
 
         if cell is None:
-            return Cell(x, y, self.rules.default_state, self.rules.default_environment_state)
+            return Cell(x, y, self.rules.default_cell, self.rules.default_env)
         else:
             return cell
 
@@ -81,18 +80,18 @@ class Grid:
     def update_cell_state(self, coord: Position, next_state: dict[Position, Cell]) -> None:
         """Update the state in `next_state` of the cell located at given coord."""
         current_cell = self.get_cell(*coord)
-        
+
         if (self.cycle - current_cell.last_updated_cycle) < current_cell.speed:
             next_state[coord] = current_cell
             return
 
         new_state = self.rules.apply_rules(current_cell.state, self.get_neighbourhood(*coord))
         new_speed = self.rules.get_speed(new_state)
-        
-        if new_state != self.rules.default_state:
+
+        if new_state != self.rules.default_cell:
             new_cell = Cell(*coord, new_state, current_cell.environment_state, speed=new_speed)
             new_cell.last_updated_cycle = self.cycle
-            next_state[coord] = new_cell
+            next_state[coord] = Cell(*coord, new_state, current_cell.environment_state)
 
     def compute_cells(self) -> Generator[Position, None, None]:
         """Returns a generator containing all cell position to update."""
@@ -166,17 +165,17 @@ class Grid:
 
         for y in range(start_y, end_y):
             for x in range(start_x, end_x):
-                if random.random() < 0.3:
-                    cell_state = random.choices(list(self.rules.states), weights=self.rules.weights)[0]
-                    env_state = random.choice(list(self.rules.env_states))
-                    speed = self.rules.get_speed(cell_state)
-                    self.cells[(x, y)] = Cell(x, y, cell_state, env_state, speed=speed)
+                cell_state = random.choices(list(self.rules.Cell), weights=self.rules.weights)[0]
+                env_state = random.choice(list(self.rules.Env))
+                speed = self.rules.get_speed(cell_state)
+
+                self.cells[(x, y)] = Cell(x, y, cell_state, env_state, speed=speed)
 
     def reset(self) -> None:
         """Resets grid to its default state."""
         self.cells.clear()
 
-        for (x, y), state in self.rules.spawn:
-            self.cells[(x, y)] = Cell(x, y, state, self.rules.default_environment_state)
+        for (x, y), state in self.rules.spawn():
+            self.cells[(x, y)] = Cell(x, y, state, self.rules.default_env)
 
         self.cycle = 0
