@@ -32,7 +32,7 @@ def parse_args():
                         help="Whether launch Dash server.")
     parser.add_argument("--no-threading", dest="threading", action="store_false",
                         help="Whether to enable or not threading to compute cell states.")
-    parser.add_argument("-r", "--rules", action=RulesAction, choices=list(RULES_ASSOC.keys()), default=ClassicGameOfLife(),
+    parser.add_argument("-r", "--rules", action=RulesAction, choices=list(RULES_ASSOC.keys()), default=SurvivalOfTheEnvironment(),
                         help="Set of rules used for simulation.")
 
     return parser.parse_args()

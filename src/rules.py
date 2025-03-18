@@ -4,6 +4,8 @@ from enum import Enum
 import random
 
 from .types import Neighbours
+from .veins import Veins
+from .direction import Direction
 
 
 class BaseRules:
@@ -31,7 +33,7 @@ class BaseRules:
         return env == self.Env.EMPTY
 
     def spawn(self):
-        return []
+        return {}
 
     @property
     def weights(self):
@@ -77,9 +79,14 @@ class GameOfLife(BaseRules):
         return self.Cell.DEAD
 
     def spawn(self):
+        cells = {}
         glider = [(1, 0), (2, 1), (0, 2), (1, 2), (2, 2)]
+        self.spawn_veins(cells)
+        return cells
+    
 
-        return [(coords, self.Cell.ALIVE) for coords in glider]
+    def spawn_veins(self, already_setted_cells : dict):
+            Veins.create_veins(self, (5,5), self.vein_ressources, already_setted_cells, Direction.E)
 
     @property
     def weights(self):
@@ -171,7 +178,7 @@ class SquidGame(BaseRules):
         return env == self.Env.EMPTY
 
     def spawn(self):
-        return []
+        return {}
 
     @property
     def weights(self):
