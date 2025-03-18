@@ -38,7 +38,6 @@ class BaseRules:
         return self.Cell.DEAD
 
     def on_right_click(self):
-        """Give a state to a cell when the right mouse button is clicked."""
         return self.Cell.DEAD
 
     def colorize_cell(state, _):
@@ -48,11 +47,9 @@ class BaseRules:
         return (200, 200, 200) if hover else (255, 255, 255)
 
     def apply_rules(self, _, __):
-        """Give the next cell's state according its neighbourhood"""
         return self.Cell.DEAD
 
-    def get_speed(self, state: Enum) -> int:
-        """Returns the cell's speed evolution"""
+    def get_speed(self, state):
         return 1
 
 
@@ -237,13 +234,13 @@ class SquidGame(BaseRules):
                 else:
                     return self.Cell.IMMUNE
 
-    def get_speed(self, state: Enum) -> int:
-        match state:
-            case States.CANCER:
+    def get_speed(self, cell):
+        match cell:
+            case self.Cell.CANCER:
                 return 1
-            case States.HEALTHY:
+            case self.Cell.HEALTHY:
                 return 2
-            case States.IMMUNE:
+            case self.Cell.IMMUNE:
                 return 3
             case _:
                 return 1

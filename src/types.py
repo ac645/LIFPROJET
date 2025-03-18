@@ -61,3 +61,6 @@ class Rules(Protocol):
     def apply_rules(self, current: Cell, neighbours: Neighbours) -> Cell:
         """Give the next cell's state according its neighbourhood"""
         ...
+
+    def get_speed(self, state: Cell) -> int:
+        """Returns the cell's speed evolution"""
