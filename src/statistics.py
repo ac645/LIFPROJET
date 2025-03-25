@@ -48,7 +48,7 @@ class StatisticsManager:
 
         self.current_stats = {
             state: getattr(stats, key_name(state))
-            for state in self.Cell
+            for state in rules.Cell
         }
 
         new_row = pd.DataFrame([{
