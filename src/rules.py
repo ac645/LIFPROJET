@@ -18,6 +18,14 @@ class BaseRules:
     class Env(Enum):
         EMPTY = 0
 
+    def __init__(self,
+                 vein_expand: int = 0,
+                 vein_divide: int = 0,
+                 vein_ressources: int = 0):
+        self.expand = vein_expand
+        self.divide = vein_divide
+        self.vein_ressources = vein_ressources
+
     @property
     def default_cell(self):
         return self.Cell.DEAD
@@ -69,27 +77,17 @@ class GameOfLife(BaseRules):
         DEAD = 0
         HEALTHY = 1
 
-    def __init__(self, *, survival: tuple[int, ...], birth: tuple[int, ...], richness: int, expand:int, divide:int, vein_ressources:int):
+    def __init__(self, *, survival: tuple[int, ...], birth: tuple[int, ...]):
         self.survival = survival
         self.birth = birth
-        self.richness = richness
-        self.expand = expand
-        self.divide = divide
-        self.vein_ressources = vein_ressources
 
     @property
     def default_cell(self):
         return self.Cell.DEAD
 
     def spawn(self):
-        cells = {}
-        glider_pos = [(1, 0), (2, 1), (0, 2), (1, 2), (2, 2)]
-        self.spawn_veins(cells)
-        return cells
-    
-
-    def spawn_veins(self, already_setted_cells : dict):
-            Veins.create_veins(self, (5,5), self.vein_ressources, already_setted_cells, Direction.E)
+        # Spawn a glider in the upper left corner.
+        return {pos: self.Cell.HEALTHY for pos in ((1, 0), (2, 1), (0, 2), (1, 2), (2, 2))}
 
     @property
     def weights(self):
@@ -129,29 +127,30 @@ class ClassicGameOfLife(GameOfLife):
     name = "Jeu de la vie"
 
     def __init__(self):
-        super().__init__(survival=(2, 3), birth=(3, ), richness=0)
+        super().__init__(survival=(2, 3), birth=(3, ))
 
 
 class HighLife(GameOfLife):
     name = "Jeu de la vie (variante HighLife)"
 
     def __init__(self):
-        super().__init__(survival=(2, 3), birth=(3, 6), richness=0)
+        super().__init__(survival=(2, 3), birth=(3, 6))
 
 
 class DayAndNight(GameOfLife):
     name = "Jeu de la vie (variante Day & Night)"
 
     def __init__(self):
-        super().__init__(survival=(3, 4, 6, 7, 8), birth=(3, 6, 7, 8), richness=0)
+        super().__init__(survival=(3, 4, 6, 7, 8), birth=(3, 6, 7, 8))
 
 
-class SurvivalOfTheEnvironment(GameOfLife):
+class SurvivalOfTheEnvironment(ClassicGameOfLife):
     name = "Survivant de l'environnement"
 
     def __init__(self):
-        super().__init__(survival=(2, 3), birth=(3, ), richness=80, expand=990, divide=9, vein_ressources = 5000)
-    
+        BaseRules.__init__(self, vein_expand=990, vein_divide=9, vein_ressources=5000)
+        ClassicGameOfLife.__init__(self)
+
     class Cell(Enum):
         DEAD = 0
         CANCER = 1
@@ -163,16 +162,25 @@ class SurvivalOfTheEnvironment(GameOfLife):
         NUTRIMENTS = 1
         VEIN = 2
 
+    @property
+    def weights(self):
+        return [5, 50, 35, 10]
+
+    def spawn(self):
+        cells = {}
+        Veins.create_veins(self, (5, 5), self.vein_ressources, cells, Direction.E)
+        return cells
+
     def colorize_cell(self, cell_state, hover):
-            match cell_state.value:
-                case self.Cell.DEAD.value:
-                    return (200, 200, 200) if hover else (255, 255, 255)
-                case self.Cell.CANCER.value:
-                    return (50, 50, 50) if hover else (0, 0, 0)
-                case self.Cell.HEALTHY.value:
-                    return (0, 150, 0) if hover else (0, 255, 0)
-                case self.Cell.IMMUNE.value:
-                    return (0, 0, 150) if hover else (0, 0, 255)
+        match cell_state.value:
+            case self.Cell.DEAD.value:
+                return (200, 200, 200) if hover else (255, 255, 255)
+            case self.Cell.CANCER.value:
+                return (50, 50, 50) if hover else (0, 0, 0)
+            case self.Cell.HEALTHY.value:
+                return (0, 150, 0) if hover else (0, 255, 0)
+            case self.Cell.IMMUNE.value:
+                return (0, 0, 150) if hover else (0, 0, 255)
 
     def colorize_env(self, env_state, hover):
         match (env_state.value, hover):
@@ -183,7 +191,7 @@ class SurvivalOfTheEnvironment(GameOfLife):
             case (self.Env.NUTRIMENTS.value, True):
                 return (150, 255, 150)
             case (self.Env.NUTRIMENTS.value, False):
-                return (90, 200, 90) 
+                return (90, 200, 90)
             case (self.Env.VEIN.value, True):
                 return (230, 0, 0)
             case (self.Env.VEIN.value, False):
@@ -215,9 +223,6 @@ class SquidGame(BaseRules):
 
     def is_env_empty(self, env):
         return env == self.Env.EMPTY
-
-    def spawn(self):
-        return {}
 
     @property
     def weights(self):
