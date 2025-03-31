@@ -18,14 +18,6 @@ class BaseRules:
     class Env(Enum):
         EMPTY = 0
 
-    def __init__(self,
-                 vein_expand: int = 0,
-                 vein_divide: int = 0,
-                 vein_ressources: int = 0):
-        self.expand = vein_expand
-        self.divide = vein_divide
-        self.vein_ressources = vein_ressources
-
     @property
     def default_cell(self):
         return self.Cell.DEAD
@@ -148,7 +140,7 @@ class SurvivalOfTheEnvironment(ClassicGameOfLife):
     name = "Survivant de l'environnement"
 
     def __init__(self):
-        BaseRules.__init__(self, vein_expand=990, vein_divide=9, vein_ressources=5000)
+        BaseRules.__init__(self, )
         ClassicGameOfLife.__init__(self)
 
     class Cell(Enum):
@@ -167,34 +159,33 @@ class SurvivalOfTheEnvironment(ClassicGameOfLife):
         return [5, 50, 35, 10]
 
     def spawn(self):
-        cells = {}
-        Veins.create_veins(self, (5, 5), self.vein_ressources, cells, Direction.E)
-        return cells
+        veins = Veins(self, expand=990, divide=9, vein_ressources=5000)
+        return veins.spawn((5, 5), Direction.E)
 
     def colorize_cell(self, cell_state, hover):
-        match cell_state.value:
-            case self.Cell.DEAD.value:
+        match cell_state:
+            case self.Cell.DEAD:
                 return (200, 200, 200) if hover else (255, 255, 255)
-            case self.Cell.CANCER.value:
+            case self.Cell.CANCER:
                 return (50, 50, 50) if hover else (0, 0, 0)
-            case self.Cell.HEALTHY.value:
+            case self.Cell.HEALTHY:
                 return (0, 150, 0) if hover else (0, 255, 0)
-            case self.Cell.IMMUNE.value:
+            case self.Cell.IMMUNE:
                 return (0, 0, 150) if hover else (0, 0, 255)
 
     def colorize_env(self, env_state, hover):
-        match (env_state.value, hover):
-            case (self.Env.EMPTY.value, True):
+        match (env_state, hover):
+            case (self.Env.EMPTY, True):
                 return  (200, 200, 200)
-            case (self.Env.EMPTY.value, False):
+            case (self.Env.EMPTY, False):
                 return (255, 255, 255)
-            case (self.Env.NUTRIMENTS.value, True):
+            case (self.Env.NUTRIMENTS, True):
                 return (150, 255, 150)
-            case (self.Env.NUTRIMENTS.value, False):
+            case (self.Env.NUTRIMENTS, False):
                 return (90, 200, 90)
-            case (self.Env.VEIN.value, True):
+            case (self.Env.VEIN, True):
                 return (230, 0, 0)
-            case (self.Env.VEIN.value, False):
+            case (self.Env.VEIN, False):
                 return (255, 0, 0)
 
 class SquidGame(BaseRules):
@@ -293,11 +284,9 @@ class SquidGame(BaseRules):
 
     def get_speed(self, cell):
         match cell:
-            case self.Cell.CANCER:
+            case self.Cell.DEAD | self.Cell.CANCER:
                 return 1
             case self.Cell.HEALTHY:
                 return 2
             case self.Cell.IMMUNE:
                 return 3
-            case _:
-                return 1
