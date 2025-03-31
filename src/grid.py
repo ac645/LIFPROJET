@@ -1,4 +1,4 @@
-import copy
+import asyncio
 import os
 from pathlib import Path
 import queue
@@ -118,42 +118,41 @@ class Grid:
 
         return next_cells
 
-    def update_with_threading(self) -> dict[Position, Cell]:
+    async def update_with_threading(self) -> dict[Position, Cell]:
         """Update cells state in parallel."""
-        next_cells = {}
-        coord_queue = queue.Queue()  # Our producer queue.
-
         # Our function that each consumer thread will execute.
-        def next_state():
+        async def worker(cells, queue):
             while True:
-                self.update_cell_state(coord_queue.get(), next_cells)
-                coord_queue.task_done()  # Mark task as done.
+                cell = await queue.get()
+                self.update_cell_state(cell, cells)
+                queue.task_done()  # Mark task as done.
 
-        threads = []
-        # Launch an appropriate number of thread.
-        for _ in range(len(os.sched_getaffinity(0))):
-            t = Thread(target=next_state, daemon=True).start()
-            threads.append(t)
+        next_cells = {}
+        coord_queue = asyncio.Queue()  # Our producer queue.
 
         # Fill the producer queue.
         for coord in self.compute_cells():
-            coord_queue.put(coord)
+            coord_queue.put_nowait(coord)
+
+        tasks = [asyncio.create_task(worker(next_cells, coord_queue)) for i in range(10)]
 
         # Wait until queue is empty.
-        coord_queue.join()
+        await coord_queue.join()
 
-        for t in thread:
-            t.join()
+        # And until all tasks are cancelled.
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
 
         return next_cells
 
     def update(self) -> None:
         """Updates the grid."""
-        self.cells = self.update_with_threading() if self.threading else self.update_no_threading()
+        self.cells = asyncio.run(self.update_with_threading()) if self.threading else self.update_no_threading()
         self.cycle += 1
 
         if self.record_history:
-            self.history.append(copy.deepcopy(self.cells)) # TODO: change that
+            self.history.append(self.cells)
 
     def populate_random(self,
                         camera_x: float, camera_y: float,
