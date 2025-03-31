@@ -129,9 +129,11 @@ class Grid:
                 self.update_cell_state(coord_queue.get(), next_cells)
                 coord_queue.task_done()  # Mark task as done.
 
+        threads = []
         # Launch an appropriate number of thread.
         for _ in range(len(os.sched_getaffinity(0))):
             t = Thread(target=next_state, daemon=True).start()
+            threads.append(t)
 
         # Fill the producer queue.
         for coord in self.compute_cells():
@@ -139,6 +141,9 @@ class Grid:
 
         # Wait until queue is empty.
         coord_queue.join()
+
+        for t in thread:
+            t.join()
 
         return next_cells
 
