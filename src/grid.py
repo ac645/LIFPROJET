@@ -37,7 +37,8 @@ class Grid:
         self.offset_x = 0
         self.offset_y = 0
         self.reset()
-        self.cells = self.rules.spawn()
+        self.cells = {pos: Cell(*pos, state, self.rules.default_env)
+                        for pos, state in self.rules.spawn().items()}
 
         self.threading = threading
 
@@ -80,6 +81,9 @@ class Grid:
     def update_cell_state(self, coord: Position, next_state: dict[Position, Cell]) -> None:
         """Update the state in `next_state` of the cell located at given coord."""
         current_cell = self.get_cell(*coord)
+
+
+        print(type(current_cell), "Coord:", *coord)
 
         if (self.cycle - current_cell.last_updated_cycle) < current_cell.speed:
             next_state[coord] = current_cell
