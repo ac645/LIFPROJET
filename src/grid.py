@@ -37,8 +37,7 @@ class Grid:
         self.offset_x = 0
         self.offset_y = 0
         self.reset()
-        self.cells = {pos: Cell(*pos, state, self.rules.default_env)
-                        for pos, state in self.rules.spawn().items()}
+        self.cells = self.rules.spawn()
 
         self.threading = threading
 
@@ -82,9 +81,6 @@ class Grid:
         """Update the state in `next_state` of the cell located at given coord."""
         current_cell = self.get_cell(*coord)
 
-
-        print(type(current_cell), "Coord:", *coord)
-
         if (self.cycle - current_cell.last_updated_cycle) < current_cell.speed:
             next_state[coord] = current_cell
             return
@@ -93,9 +89,9 @@ class Grid:
         new_speed = self.rules.get_speed(new_state)
 
         if not (self.rules.is_cell_empty(current_cell.state) and self.rules.is_env_empty(current_cell.environment_state)):
-            new_cell = Cell(*coord, new_state, current_cell.environment_state, speed=new_speed)
+            new_cell = Cell(*coord, new_state, current_cell.environment_state, )
             new_cell.last_updated_cycle = self.cycle
-            next_state[coord] = Cell(*coord, new_state, current_cell.environment_state)
+            next_state[coord] = new_cell
 
     def compute_cells(self) -> Generator[Position, None, None]:
         """Returns a generator containing all cell position to update."""

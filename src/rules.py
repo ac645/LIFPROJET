@@ -4,8 +4,9 @@ from enum import Enum
 import random
 
 from .types import Neighbours
-from .veins import Veins
+from .cell import Cell
 from .direction import Direction
+from .veins import Veins
 
 
 class BaseRules:
@@ -53,7 +54,7 @@ class BaseRules:
     def on_right_click(self):
         return self.Cell.DEAD
 
-    def colorize_cell(state, _):
+    def colorize_cell(self, _):
         return (0, 0, 0)
 
     def colorize_env(self, _, hover):
@@ -87,7 +88,8 @@ class GameOfLife(BaseRules):
 
     def spawn(self):
         # Spawn a glider in the upper left corner.
-        return {pos: self.Cell.HEALTHY for pos in ((1, 0), (2, 1), (0, 2), (1, 2), (2, 2))}
+        return {pos: Cell(*pos, self.Cell.HEALTHY, self.Env.EMPTY)
+                  for pos in ((1, 0), (2, 1), (0, 2), (1, 2), (2, 2))}
 
     @property
     def weights(self):
@@ -148,7 +150,7 @@ class SurvivalOfTheEnvironment(ClassicGameOfLife):
     name = "Survivant de l'environnement"
 
     def __init__(self):
-        BaseRules.__init__(self, vein_expand=990, vein_divide=9, vein_ressources=5000)
+        BaseRules.__init__(self, )
         ClassicGameOfLife.__init__(self)
 
     class Cell(Enum):
@@ -167,34 +169,33 @@ class SurvivalOfTheEnvironment(ClassicGameOfLife):
         return [5, 50, 35, 10]
 
     def spawn(self):
-        cells = {}
-        Veins.create_veins(self, (5, 5), self.vein_ressources, cells, Direction.E)
-        return cells
+        veins = Veins(self, expand=990, divide=9, ressources=5000)
+        return veins.spawn((5, 5), Direction.E)
 
     def colorize_cell(self, cell_state, hover):
-        match cell_state.value:
-            case self.Cell.DEAD.value:
+        match cell_state:
+            case self.Cell.DEAD:
                 return (200, 200, 200) if hover else (255, 255, 255)
-            case self.Cell.CANCER.value:
+            case self.Cell.CANCER:
                 return (50, 50, 50) if hover else (0, 0, 0)
-            case self.Cell.HEALTHY.value:
+            case self.Cell.HEALTHY:
                 return (0, 150, 0) if hover else (0, 255, 0)
-            case self.Cell.IMMUNE.value:
+            case self.Cell.IMMUNE:
                 return (0, 0, 150) if hover else (0, 0, 255)
 
     def colorize_env(self, env_state, hover):
-        match (env_state.value, hover):
-            case (self.Env.EMPTY.value, True):
+        match (env_state, hover):
+            case (self.Env.EMPTY, True):
                 return  (200, 200, 200)
-            case (self.Env.EMPTY.value, False):
+            case (self.Env.EMPTY, False):
                 return (255, 255, 255)
-            case (self.Env.NUTRIMENTS.value, True):
+            case (self.Env.NUTRIMENTS, True):
                 return (150, 255, 150)
-            case (self.Env.NUTRIMENTS.value, False):
+            case (self.Env.NUTRIMENTS, False):
                 return (90, 200, 90)
-            case (self.Env.VEIN.value, True):
+            case (self.Env.VEIN, True):
                 return (230, 0, 0)
-            case (self.Env.VEIN.value, False):
+            case (self.Env.VEIN, False):
                 return (255, 0, 0)
 
 class SquidGame(BaseRules):

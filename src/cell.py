@@ -12,3 +12,7 @@ class Cell:
 
         self.speed = speed
         self.last_updated_cycle = 0
+
+    @property
+    def position(self) -> tuple[int, int]:
+        return (self.x, self.y)
