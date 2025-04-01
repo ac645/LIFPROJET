@@ -170,7 +170,7 @@ class SurvivalOfTheEnvironment(ClassicGameOfLife):
 
     def spawn(self):
         veins = Veins(self, expand=990, divide=9, ressources=5000)
-        return veins.spawn((5, 5), Direction.E)
+        return veins.spawn((25, 20), Direction.E)
 
     def colorize_cell(self, cell_state, hover):
         match cell_state:

@@ -273,6 +273,7 @@ class Game:
         end_y = int(self.camera_y + self.screen_height / self.cell_size) + 1
 
         for y in range(start_y, end_y):
+
             for x in range(start_x, end_x):
                 screen_x = (x - self.camera_x) * self.cell_size
                 screen_y = (y - self.camera_y) * self.cell_size

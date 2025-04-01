@@ -34,8 +34,6 @@ class Grid:
         self.rules = rules
         self.cycle = 0
         self.paused = False
-        self.offset_x = 0
-        self.offset_y = 0
         self.reset()
         self.cells = self.rules.spawn()
 
