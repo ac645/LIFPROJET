@@ -1,7 +1,9 @@
 from enum import Enum
 
+
 class Cell:
     """Encapsulate a cell with state and environment."""
+
     def __init__(self, x: int, y: int, state: Enum, environment_state: Enum, *, speed: int = 1):
         self.x = x
         self.y = y
@@ -12,3 +14,7 @@ class Cell:
 
         self.speed = speed
         self.last_updated_cycle = 0
+
+    @property
+    def position(self) -> tuple[int, int]:
+        return (self.x, self.y)

@@ -18,6 +18,8 @@ class Veins:
         self.vein_cell = rules.Env.VEIN
         self.nutriment_cell = rules.Env.NUTRIMENTS
 
+        sys.setrecursionlimit(5000)
+
     def spawn(self, current_cell: Position, last_direction: Direction) -> Grid:
         known_cells = {}
         self._spawn(current_cell, self.vein_ressources, known_cells, last_direction)
@@ -27,20 +29,22 @@ class Veins:
                current_cell: Position,
                ressources_left: int,
                known_cells: Grid,
-               last_direction: Direction) -> Grid:
+               last_direction: Direction) -> None:
+        # print(ressources_left)
         if ressources_left > 0:
             dice_roll = rnd.randint(1, 1000)
             if dice_roll <= self.expand:
                 # print("EXPAND")
                 known_cells[current_cell] = Cell(*current_cell, self.default_cell, self.vein_cell)
-                ressources_left -= 1
+
                 expanded_pos, last_direction = self.choose(current_cell, known_cells, last_direction)
                 if expanded_pos is not None:
                     default_vein = Cell(*expanded_pos, self.default_cell, self.vein_cell)
                     current_vein = known_cells.get(expanded_pos, default_vein)
-                    known_cells[(current_vein.x, current_vein.y)] = current_vein
-                    known_cells[(current_vein.x, current_vein.y)].environment_state = self.vein_cell
-                    ressources_left -= 1
+
+                    known_cells[current_vein.position] = current_vein
+                    known_cells[current_vein.position].environment_state = self.vein_cell
+
                     for direction in Direction:
                         y, x = direction.get_coordinates()
                         if (current_vein.x + x, current_vein.y + y) not in known_cells:
@@ -49,7 +53,9 @@ class Veins:
 
                             known_cells[(current_vein.x + x, current_vein.y + y)] = nutrition_current_cell
 
-                    self._spawn(expanded_pos, ressources_left, known_cells, last_direction)
+                    self._spawn(expanded_pos, ressources_left - 1, known_cells, last_direction)
+                else:
+                    print("expanded is none")
             elif dice_roll <= self.divide + self.expand:
                 # print("DIVIDE")
                 divided_position1, last_direction1 = self.choose(current_cell, known_cells, last_direction)
@@ -64,19 +70,15 @@ class Veins:
                     current_vein1 = known_cells.get(divided_position1, default_vein1)
                     current_vein2 = known_cells.get(divided_position2, default_vein2)
 
-                    known_cells[(current_vein1.x, current_vein1.y)] = current_vein1
-                    known_cells[(current_vein2.x, current_vein2.y)] = current_vein2
-                    ressources_left -= 2
+                    known_cells[current_vein1.position] = current_vein1
+                    known_cells[current_vein2.position] = current_vein2
 
-                    self._spawn(divided_position1, ressources_left // 2, known_cells, last_direction1)
-                    self._spawn(divided_position2, ressources_left // 2, known_cells, last_direction2)
+                    self._spawn(divided_position1, (ressources_left - 2) // 2, known_cells, last_direction1)
+                    self._spawn(divided_position2, (ressources_left - 2) // 2, known_cells, last_direction2)
                 else:
-                    ressources_left -= 1
-                    self._spawn(current_cell, ressources_left, known_cells, last_direction)
-
+                    self._spawn(current_cell, ressources_left - 1, known_cells, last_direction)
             else:
                 if ressources_left <= (self.vein_ressources / 1000):
-                    # print("STOP")
                     return
                 else:
                     self._spawn(current_cell, ressources_left, known_cells, last_direction)
