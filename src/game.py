@@ -1,6 +1,8 @@
+import contextlib
 from dataclasses import dataclass
 
-import pygame
+with contextlib.redirect_stdout(None):
+    import pygame
 import pygame_widgets
 import pygame_widgets.button
 
