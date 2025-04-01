@@ -179,9 +179,7 @@ class Game:
                         case pygame.K_RIGHT:
                             self.camera_x += move_speed
 
-                        case pygame.K_d:
-                            self.debug_mode = not self.debug_mode
-                        case pygame.K_SPACE:
+                        case pygame.K_d | pygame.K_SPACE:
                             self.debug_mode = not self.debug_mode
 
                         case pygame.K_EQUALS if event.mod & pygame.KMOD_CTRL:
@@ -193,8 +191,8 @@ class Game:
         """Handles mouse click on grid."""
         if pygame.mouse.get_pressed()[0] or pygame.mouse.get_pressed()[2]:
             mouse_x, mouse_y = pygame.mouse.get_pos()
-            grid_x = mouse_x // self.cell_size + self.camera_x
-            grid_y = mouse_y // self.cell_size + self.camera_y
+            grid_x = round(mouse_x // self.cell_size + self.camera_x)
+            grid_y = round(mouse_y // self.cell_size + self.camera_y)
 
             new_state = self.grid.rules.on_left_click() if pygame.mouse.get_pressed()[0] else self.grid.rules.on_right_click()
             new_speed = self.grid.rules.get_speed(new_state)
