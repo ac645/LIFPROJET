@@ -6,7 +6,7 @@ import dataclasses
 from enum import Enum, EnumType
 import io
 import json
-import threading
+import multiprocessing
 import zipfile
 
 import dash
@@ -294,12 +294,12 @@ class DashApp:
                 print(f"ZIP export error : {str(e)}")
                 return dash.no_update
 
-class DashThread(threading.Thread):
+class DashServer(multiprocessing.Process):
     """Thread to run Dash server."""
 
-    def __init__(self, dash_app):
-        super().__init__()
-        self.dash_app = dash_app
+    def __init__(self, stats_mgr: StatisticsManager, save_mgr: SaveManager):
+        self.dash_app = DashApp(stats_mgr, save_mgr)
+        super().__init__(daemon=True)
 
-    def run(self):
+    def run(self) -> None:
         self.dash_app.app.run_server(debug=False, use_reloader=False)

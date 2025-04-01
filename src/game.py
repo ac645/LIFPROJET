@@ -100,7 +100,7 @@ class Game:
         self.camera_x = 0
         self.camera_y = 0
 
-        self.dash_server = dash_server
+        self.dash_server_enables = dash_server
 
         self.running = False
 
@@ -119,13 +119,11 @@ class Game:
         self.running = True
 
         # Dash initialization (if enables)
-        if self.dash_server:
-            from .statistics import DashApp, DashThread
+        if self.dash_server_enables:
+            from .statistics import DashServer
 
-            self.dash_app = DashApp(grid.stats, grid.save)
-            self.dash_thread = DashThread(self.dash_app)
-            self.dash_thread.daemon = True
-            self.dash_thread.start()
+            self.dash_server = DashServer(self.grid.stats, self.grid.save)
+            self.dash_server.start()
 
     def pause_or_unpause(self) -> None:
         self.grid.paused = not self.grid.paused
@@ -331,3 +329,6 @@ class Game:
             self.render_frame(events)
 
         pygame.quit()
+
+        if self.dash_server_enables:
+            self.dash_server.kill()

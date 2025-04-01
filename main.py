@@ -8,6 +8,6 @@ if __name__ == "__main__":
     args = parse_args()
 
     grid = Grid(rules=args.rules, threading=args.threading)
-    game = Game(grid, debug=args.debug)
+    game = Game(grid, debug=args.debug, dash_server=args.dash_server)
 
     game.run()
