@@ -94,31 +94,38 @@ class Game:
         self.zoom = 1.0
         self.debug_mode = debug
 
-        # Dash initialization (if enables)
-        if dash_server:
-            from .statistics import DashApp, DashThread
-
-            self.dash_app = DashApp(grid.stats, grid.save)
-            self.dash_thread = DashThread(self.dash_app)
-            self.dash_thread.daemon = True
-            self.dash_thread.start()
-
-        # Pygame initialization
-        pygame.init()
-        pygame.font.init()
-        self.font = pygame.font.SysFont("Arial", 24)
-
         # Base dimensions for rendering the visible area
         self.screen_width = 1000
         self.screen_height = 800
         self.camera_x = 0
         self.camera_y = 0
 
+        self.dash_server = dash_server
+
+        self.running = False
+
+    def init(self) -> None:
+        """Initialize application."""
+        pygame.init()
+
+        pygame.font.init()
+        self.font = pygame.font.SysFont("Arial", 24)
+
         self.screen = pygame.display.set_mode((self.screen_width, self.screen_height))
         pygame.display.set_caption("Cell Game")
 
         self.buttons = ButtonsBar(self.screen)
+
         self.running = True
+
+        # Dash initialization (if enables)
+        if self.dash_server:
+            from .statistics import DashApp, DashThread
+
+            self.dash_app = DashApp(grid.stats, grid.save)
+            self.dash_thread = DashThread(self.dash_app)
+            self.dash_thread.daemon = True
+            self.dash_thread.start()
 
     def pause_or_unpause(self) -> None:
         self.grid.paused = not self.grid.paused
@@ -314,6 +321,8 @@ class Game:
 
     def run(self):
         """Game's mainloop."""
+        self.init()
+
         while self.running:
             dt = self.clock.tick(self.actual_fps)
             events = pygame.event.get()

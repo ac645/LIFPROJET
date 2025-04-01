@@ -11,6 +11,12 @@ RULES_ASSOC = {
     "SQUID_GAME": SquidGame
 }
 
+class ArgumentParser(argparse.ArgumentParser):
+    def error(self, message):
+        self.print_help(sys.stderr)
+        self.exit(2)
+
+
 class RulesAction(argparse.Action):
     def __init__(self, option_strings, dest, nargs=None, **kwargs):
         if nargs is not None:
@@ -24,7 +30,7 @@ class RulesAction(argparse.Action):
 
 
 def parse_args():
-    parser = argparse.ArgumentParser(prog="Cellz", description="Cellular automaton visualization software.")
+    parser = ArgumentParser(prog="Cellz", description="Cellular automaton visualization software.")
 
     parser.add_argument("--debug", action="store_true",
                         help="Enable debug mode.")
