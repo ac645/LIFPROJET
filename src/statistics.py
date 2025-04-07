@@ -302,4 +302,4 @@ class DashServer(multiprocessing.Process):
         super().__init__(daemon=True)
 
     def run(self) -> None:
-        self.dash_app.app.run_server(debug=False, use_reloader=False)
+        self.dash_app.app.run(debug=False, use_reloader=False)
