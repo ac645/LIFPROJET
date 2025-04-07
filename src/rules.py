@@ -2,7 +2,7 @@
 
 from collections.abc import Iterable
 from enum import Enum
-
+import random
 from .cell import Cell
 from .direction import Direction
 from .types import Grid, Neighbours, Position
@@ -193,13 +193,125 @@ class SurvivalOfTheEnvironment(ClassicGameOfLife):
     @property
     def weights(self):
         return [5, 50, 35, 10]
-    
+
     @property
     def has_environment(self) -> bool:
         return True
 
     def spawn(self):
         return self.veins.spawn((25, 20), Direction.E)
+
+    def apply_rules(self, current_cell: Cell, neighbours: Neighbours) -> Cell:
+        current_state = current_cell.state
+        current_env = current_cell.environment_state
+
+        nutrient_neighbors = sum(1 for n in neighbours.values()
+                             if n.environment_state == self.Env.NUTRIMENTS)
+        vein_neighbors = sum(1 for n in neighbours.values()
+                           if n.environment_state == self.Env.VEIN)
+        healthy_neighbors = count(self.Cell.HEALTHY, neighbours)
+        cancer_neighbors = count(self.Cell.CANCER, neighbours)
+        immune_neighbors = count(self.Cell.IMMUNE, neighbours)
+
+        if current_state == self.Cell.HEALTHY:
+            return self._handle_healthy_cell(
+                current_env,
+                healthy_neighbors,
+                nutrient_neighbors,
+                vein_neighbors
+            )
+        elif current_state == self.Cell.CANCER:
+            return self._handle_cancer_cell(
+                current_env,
+                cancer_neighbors,
+                immune_neighbors,
+                nutrient_neighbors
+            )
+        elif current_state == self.Cell.IMMUNE:
+            return self._handle_immune_cell(
+                current_env,
+                immune_neighbors,
+                cancer_neighbors,
+                vein_neighbors
+            )
+        else:
+            return self._handle_dead_cell(
+                current_env,
+                healthy_neighbors,
+                cancer_neighbors,
+                nutrient_neighbors,
+                vein_neighbors
+            )
+
+    def _handle_healthy_cell(self, env, healthy, nutrients, veins):
+        """Logic for healthy cells"""
+        base_survival = 2 <= healthy <= 3
+
+        if env == self.Env.NUTRIMENTS:
+            # nutrition boost: extended survival
+            if nutrients >= 3:
+                return self.Cell.HEALTHY
+            # nutriment consumption
+            return self.Cell.HEALTHY if base_survival or healthy >= 1 else self.Cell.DEAD
+
+        elif env == self.Env.VEIN:
+            # vascular propagation
+            if 1 <= healthy <= 4 and veins >= 2:
+                return self.Cell.HEALTHY
+            return self.Cell.DEAD
+
+        else:  # empty environment
+            return self.Cell.HEALTHY if base_survival else self.Cell.DEAD
+
+    def _handle_cancer_cell(self, env, cancer, immune, nutrients):
+        """Logic for cancer cells"""
+        if immune >= 2:  # immune suppression
+            return self.Cell.DEAD
+
+        if env == self.Env.VEIN:
+            # vascular metastasis
+            return self.Cell.CANCER if cancer >= 1 else self.Cell.DEAD
+
+        if nutrients > 2:  # accelerated tumor growth
+            return self.Cell.CANCER
+
+        return self.Cell.CANCER if 1 <= cancer <= 3 else self.Cell.DEAD
+
+    def _handle_immune_cell(self, env, immune, cancer, veins):
+        """Logic for immune cells"""
+        if cancer >= 2:  # anti-tumor response
+            return self.Cell.IMMUNE
+
+        if env == self.Env.VEIN and veins >= 2:
+            # blood circulation
+            return self.Cell.IMMUNE
+
+        return self.Cell.IMMUNE if immune >= 1 else self.Cell.DEAD
+
+    def _handle_dead_cell(self, env, healthy, cancer, nutrients, veins):
+        """Logic of cellular birth"""
+        if env == self.Env.NUTRIMENTS:
+            # tissue regeneration
+            if 2 <= healthy <= 4:
+                return self.Cell.HEALTHY
+            if nutrients >= 3:
+                return random.choice([self.Cell.HEALTHY, self.Cell.IMMUNE])
+
+        elif env == self.Env.VEIN:
+            # vascular colonization
+            if cancer >= 2 and veins >= 1:
+                return self.Cell.CANCER
+            if healthy >= 3:
+                return self.Cell.HEALTHY
+
+        # random birth
+        if random.randint(1, 100) == 1 :
+            return random.choices(
+                [self.Cell.HEALTHY, self.Cell.CANCER, self.Cell.IMMUNE],
+                weights=[1, 1, 1]
+            )[0]
+
+        return self.Cell.DEAD
 
     def colorize_cell(self, cell_state, hover):
         match cell_state:
@@ -212,20 +324,23 @@ class SurvivalOfTheEnvironment(ClassicGameOfLife):
             case self.Cell.IMMUNE:
                 return (0, 0, 150) if hover else (0, 0, 255)
 
+    def get_speed(self, state):
+        speeds = {
+            self.Cell.HEALTHY: 3,
+            self.Cell.CANCER: 1,
+            self.Cell.IMMUNE: 2,
+            self.Cell.DEAD: 1
+        }
+        return speeds.get(state, 1)
+
     def colorize_env(self, env_state, hover):
-        match (env_state, hover):
-            case (self.Env.EMPTY, True):
-                return  (200, 200, 200)
-            case (self.Env.EMPTY, False):
-                return (255, 255, 255)
-            case (self.Env.NUTRIMENTS, True):
-                return (150, 255, 150)
-            case (self.Env.NUTRIMENTS, False):
-                return (90, 200, 90)
-            case (self.Env.VEIN, True):
-                return (230, 0, 0)
-            case (self.Env.VEIN, False):
-                return (255, 0, 0)
+        colors = {
+            self.Env.EMPTY: (255, 255, 255),
+            self.Env.NUTRIMENTS: (0, 200, 0),
+            self.Env.VEIN: (255, 0, 0)
+        }
+        base = colors[env_state]
+        return ((base[0]-50)%255, (base[1]-50)%255, (base[2]-50)%255) if hover else base
 
 class SquidGame(BaseRules):
     name = "Squid game"
@@ -286,12 +401,12 @@ class SquidGame(BaseRules):
             case (self.Env.NUTRIMENTS, False):
                 return (0, 120, 50)
 
-    def apply_rules(self, current_state: Enum, neighbours: Neighbours) -> Enum:
+    def apply_rules(self, current_cell: Cell, neighbours: Neighbours) -> Enum:
         cancer_count = count(self.Cell.CANCER, neighbours)
         healthy_count = count(self.Cell.HEALTHY, neighbours)
         immune_count = count(self.Cell.IMMUNE, neighbours)
 
-        match current_state:
+        match current_cell.state:
             case self.Cell.HEALTHY:
                 if cancer_count > 3:
                     return self.Cell.CANCER
