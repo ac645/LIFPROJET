@@ -24,7 +24,8 @@ class Veins:
                  *,
                  expand : int,
                  divide : int,
-                 ressources : int):
+                 ressources : int,
+                 nutriment_radius: int):
         """
         expand: probability out of 1000 for the vein to progress
         divide: probability ou  t of 1000 for the vein to split in two
@@ -36,6 +37,8 @@ class Veins:
         self.expand = expand
         self.divide = divide
         self.ressources = ressources
+        self.nutriment_radius = nutriment_radius
+
 
         self.default_cell = rules.default_cell
         self.vein_cell = rules.Env.VEIN
@@ -85,19 +88,7 @@ class Veins:
                     known_cells[current_vein.position].environment_state = self.vein_cell
 
                     ressources_left -= 1
-                    for dir in Direction:
-                        y, x = dir.get_coordinates()
-                        if (current_vein.x + x, current_vein.y + y) not in known_cells:
-                            nutrition_default_cell = Cell(current_vein.x + x,
-                                                          current_vein.y + y,
-                                                          self.default_cell,
-                                                          self.nutriment_cell)
-                            nutrition_current_cell = known_cells.get((current_vein.x + x,
-                                                                      current_vein.y + y),
-                                                                      nutrition_default_cell)
-
-                            known_cells[(current_vein.x + x, current_vein.y + y)] = nutrition_current_cell
-
+                    self._spread_nutriments(expand_pos, known_cells)
                     self._spawn(expand_pos, ressources_left, known_cells, last_direction)
 
             elif dice_roll <= self.divide + self.expand:
@@ -194,3 +185,38 @@ class Veins:
             else:
                 #print("Veine congestionnée")
                 return None, last_direction
+            
+    def _spread_nutriments(self, start_cell: Position, known_cells: Grid):
+        """Spread in concentric layers around the vein"""
+        from collections import deque
+
+        queue = deque()
+        queue.append((start_cell, 0))  # (position, distance)
+        visited = set()
+
+        while queue:
+            current_pos, distance = queue.popleft()
+            
+            if distance > self.nutriment_radius:
+                continue
+
+            for direction in Direction:
+                dx, dy = direction.get_coordinates()
+                nx, ny = current_pos[0] + dx, current_pos[1] + dy
+                next_pos = (nx, ny)
+
+                if next_pos in visited:
+                    continue
+                visited.add(next_pos)
+
+                # don't crush existing veins
+                existing = known_cells.get(next_pos)
+                if existing and existing.environment_state == self.vein_cell:
+                    continue
+
+                # create/update cell
+                cell = known_cells.get(next_pos, Cell(nx, ny, self.default_cell, self.nutriment_cell))
+                cell.environment_state = self.nutriment_cell
+                known_cells[next_pos] = cell
+
+                queue.append((next_pos, distance + 1))

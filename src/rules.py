@@ -168,6 +168,8 @@ class DayAndNight(GameOfLife):
 class SurvivalOfTheEnvironment(ClassicGameOfLife):
     name = "Survivant de l'environnement"
 
+    NUTRIMENT_RADIUS = 3 # radius of nutriments around veins (-1 for no nutriments, 0 for a unique nutriment around the vein, and so on)
+
     class Cell(Enum):
         DEAD = 0
         CANCER = 1
@@ -183,7 +185,7 @@ class SurvivalOfTheEnvironment(ClassicGameOfLife):
         BaseRules.__init__(self, )
         ClassicGameOfLife.__init__(self)
 
-        self.veins = Veins(self, expand=990, divide=9, ressources=5000)
+        self.veins = Veins(self, expand=990, divide=9, ressources=5000, nutriment_radius=self.NUTRIMENT_RADIUS)
 
     @property
     def weights(self):
