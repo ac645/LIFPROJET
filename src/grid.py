@@ -27,6 +27,8 @@ def generate_suitable_filename(base_fname: str):
 
 
 class Grid:
+    """Encapsulate a cellular automaton grid."""
+
     def __init__(self,
                  rules: Rules, *,
                  threading: bool = True, record_history: bool=False):
@@ -87,7 +89,7 @@ class Grid:
         new_speed = self.rules.get_speed(new_state)
 
         if not (self.rules.is_cell_empty(current_cell.state) and self.rules.is_env_empty(current_cell.environment_state)):
-            new_cell = Cell(*coord, new_state, current_cell.environment_state, )
+            new_cell = Cell(*coord, new_state, current_cell.environment_state)
             new_cell.last_updated_cycle = self.cycle
             next_state[coord] = new_cell
 

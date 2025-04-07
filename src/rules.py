@@ -1,11 +1,12 @@
 """Encapsulate rules."""
 
+from collections.abc import Iterable
 from enum import Enum
 import random
 
-from .types import Neighbours
 from .cell import Cell
 from .direction import Direction
+from .types import Grid, Neighbours, Position
 from .veins import Veins
 
 
@@ -86,10 +87,28 @@ class GameOfLife(BaseRules):
     def default_cell(self):
         return self.Cell.DEAD
 
+    def spawn_healthy(self, positions: Iterable[Position]) -> Grid:
+        return {position: Cell(*position, self.Cell.HEALTHY, self.Env.EMPTY)
+                    for position in positions}
+
     def spawn(self):
-        # Spawn a glider in the upper left corner.
-        return {pos: Cell(*pos, self.Cell.HEALTHY, self.Env.EMPTY)
-                  for pos in ((1, 0), (2, 1), (0, 2), (1, 2), (2, 2))}
+        # A glider in the upper left corner.
+        glider = self.spawn_healthy(((1, 0), (2, 1), (0, 2), (1, 2), (2, 2)))
+        # A pulsar.
+        pulsar = self.spawn_healthy((x + 20, y + 20)
+                                     for (x, y) in
+                                     ((4, 2), (5, 2), (6, 2), (10, 2), (11, 2), (12, 2),
+                                      (2, 4), (7, 4), (9, 4), (14, 4),
+                                      (2, 5), (7, 5), (9, 5), (14, 5),
+                                      (2, 6), (7, 6), (9, 6), (14, 6),
+                                      (4, 7), (5, 7), (6, 7), (10, 7), (11, 7), (12, 7),
+                                      (4, 9), (5, 9), (6, 9), (10, 9), (11, 9), (12, 9),
+                                      (2, 10), (7, 10), (9, 10), (14, 10),
+                                      (2, 11), (7, 11), (9, 11), (14, 11),
+                                      (2, 12), (7, 12), (9, 12), (14, 12),
+                                      (4, 14), (5, 14), (6, 14), (10, 14), (11, 14), (12, 14)))
+
+        return glider | pulsar
 
     @property
     def weights(self):
@@ -149,10 +168,6 @@ class DayAndNight(GameOfLife):
 class SurvivalOfTheEnvironment(ClassicGameOfLife):
     name = "Survivant de l'environnement"
 
-    def __init__(self):
-        BaseRules.__init__(self, )
-        ClassicGameOfLife.__init__(self)
-
     class Cell(Enum):
         DEAD = 0
         CANCER = 1
@@ -164,13 +179,18 @@ class SurvivalOfTheEnvironment(ClassicGameOfLife):
         NUTRIMENTS = 1
         VEIN = 2
 
+    def __init__(self):
+        BaseRules.__init__(self, )
+        ClassicGameOfLife.__init__(self)
+
+        self.veins = Veins(self, expand=990, divide=9, ressources=5000)
+
     @property
     def weights(self):
         return [5, 50, 35, 10]
 
     def spawn(self):
-        veins = Veins(self, expand=990, divide=9, ressources=5000)
-        return veins.spawn((25, 20), Direction.E)
+        return self.veins.spawn((25, 20), Direction.E)
 
     def colorize_cell(self, cell_state, hover):
         match cell_state:

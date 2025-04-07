@@ -1,3 +1,5 @@
+"""Command line arguments parsing."""
+
 import argparse
 
 from .rules import ClassicGameOfLife, HighLife, DayAndNight, SurvivalOfTheEnvironment, SquidGame

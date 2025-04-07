@@ -79,8 +79,10 @@ class Game:
     """Graphic interface using Pygame with colored environment and an infinite grid."""
 
     def __init__(self,
-                 grid: Grid, *,
-                 debug: bool = False, dash_server: bool = False,
+                 grid: Grid,
+                 *,
+                 debug: bool = False,
+                 dash_server: bool = False,
                  simulation_fps: int = 10):
         self.grid = grid
         self.cell_size = 20

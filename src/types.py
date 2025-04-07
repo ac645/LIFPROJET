@@ -36,7 +36,7 @@ class Rules(Protocol):
     def is_env_empty(self, env: Env) -> bool:
         ...
 
-    def spawn(self) -> dict[Position, Cell]:
+    def spawn(self) -> Grid:
         """Default cell grid configuration (can be an empty list)."""
         return ...
 
