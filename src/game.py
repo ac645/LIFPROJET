@@ -191,7 +191,7 @@ class Game:
                         case pygame.K_d:
                             self.debug_mode = not self.debug_mode
                         case pygame.K_SPACE:
-                            self.debug_mode = not self.debug_mode
+                            self.pause_or_unpause()
 
                         case pygame.K_EQUALS if event.mod & pygame.KMOD_CTRL:
                             self.simulation_interval = max(50, self.simulation_interval - 50)
