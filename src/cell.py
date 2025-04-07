@@ -9,7 +9,6 @@ class Cell:
         self.next_state = None
         self.environment_state = environment_state
         self.environment_value = 0
-
         self.speed = speed
         self.last_updated_cycle = 0
 

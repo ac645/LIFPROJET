@@ -82,7 +82,7 @@ class Grid:
             next_state[coord] = current_cell
             return
 
-        new_state = self.rules.apply_rules(current_cell.state, self.get_neighbourhood(*coord))
+        new_state = self.rules.apply_rules(current_cell, self.get_neighbourhood(*coord))
         new_speed = self.rules.get_speed(new_state)
 
         if not (self.rules.is_cell_empty(current_cell.state) and self.rules.is_env_empty(current_cell.environment_state)):
@@ -164,18 +164,49 @@ class Grid:
         start_y = int(camera_y)
         end_y = int(camera_y + rows)
 
+        # check if the grid is completely blank
+        is_grid_vierge = not self.cells and (
+            not self.rules.has_environment or 
+            all(self.rules.is_env_empty(cell.environment_state) 
+            for cell in self.cells.values())
+        )
+
         for y in range(start_y, end_y):
             for x in range(start_x, end_x):
-                cell = self.get_cell(x, y)
-                
-                # check environments only if the rule uses them
-                if self.rules.has_environment and self.rules.is_env_empty(cell.environment_state):
-                    continue
+                if is_grid_vierge:
+                    # complete random generation
+                    env_state = (
+                        random.choice([
+                            e for e in self.rules.Env 
+                            if not self.rules.is_env_empty(e)
+                        ]) if self.rules.has_environment 
+                        else self.rules.default_env
+                    )
+                    
+                    cell_state = random.choices(
+                        list(self.rules.Cell),
+                        weights=self.rules.weights
+                    )[0]
+                    
+                else:
+                    # normal behavior with existing environment
+                    cell = self.get_cell(x, y)
+                    if self.rules.has_environment and self.rules.is_env_empty(cell.environment_state):
+                        continue
+                    
+                    cell_state = random.choices(
+                        list(self.rules.Cell),
+                        weights=self.rules.weights
+                    )[0]
+                    env_state = cell.environment_state
 
-                cell_state = random.choices(list(self.rules.Cell), weights=self.rules.weights)[0]
                 speed = self.rules.get_speed(cell_state)
-                
-                self.cells[(x, y)] = Cell(x, y, cell_state, cell.environment_state, speed=speed)
+                self.cells[(x, y)] = Cell(
+                    x, y,
+                    cell_state,
+                    env_state,
+                    speed=speed
+                )
 
     def reset(self) -> None:
         """Resets grid to its default state."""
