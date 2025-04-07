@@ -1,9 +1,6 @@
 import asyncio
-import os
 from pathlib import Path
-import queue
 import random
-from threading import Thread
 from typing import Generator
 
 from .cell import Cell
@@ -169,11 +166,16 @@ class Grid:
 
         for y in range(start_y, end_y):
             for x in range(start_x, end_x):
-                cell_state = random.choices(list(self.rules.Cell), weights=self.rules.weights)[0]
-                env_state = random.choice(list(self.rules.Env))
-                speed = self.rules.get_speed(cell_state)
+                cell = self.get_cell(x, y)
+                
+                # check environments only if the rule uses them
+                if self.rules.has_environment and self.rules.is_env_empty(cell.environment_state):
+                    continue
 
-                self.cells[(x, y)] = Cell(x, y, cell_state, env_state, speed=speed)
+                cell_state = random.choices(list(self.rules.Cell), weights=self.rules.weights)[0]
+                speed = self.rules.get_speed(cell_state)
+                
+                self.cells[(x, y)] = Cell(x, y, cell_state, cell.environment_state, speed=speed)
 
     def reset(self) -> None:
         """Resets grid to its default state."""

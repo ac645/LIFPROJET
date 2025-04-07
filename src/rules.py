@@ -2,7 +2,6 @@
 
 from collections.abc import Iterable
 from enum import Enum
-import random
 
 from .cell import Cell
 from .direction import Direction
@@ -66,6 +65,10 @@ class BaseRules:
 
     def get_speed(self, state):
         return 1
+
+    @property
+    def has_environment(self) -> bool:
+        return False
 
 
 def count(state: Enum, neighbours: Neighbours) -> int:
@@ -190,6 +193,10 @@ class SurvivalOfTheEnvironment(ClassicGameOfLife):
     @property
     def weights(self):
         return [5, 50, 35, 10]
+    
+    @property
+    def has_environment(self) -> bool:
+        return True
 
     def spawn(self):
         return self.veins.spawn((25, 20), Direction.E)
