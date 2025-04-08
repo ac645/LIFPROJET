@@ -87,6 +87,7 @@ class Grid:
 
         if not (self.rules.is_cell_empty(current_cell.state) and self.rules.is_env_empty(current_cell.environment_state)):
             new_cell = Cell(*coord, new_state, current_cell.environment_state)
+            new_cell.speed = new_speed
             new_cell.last_updated_cycle = self.cycle
             next_state[coord] = new_cell
 

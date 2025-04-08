@@ -343,10 +343,10 @@ class SurvivalOfTheEnvironment(ClassicGameOfLife):
 
     def get_speed(self, state):
         speeds = {
-            self.Cell.HEALTHY: 3,
+            self.Cell.HEALTHY: 1,
             self.Cell.CANCER: 1,
-            self.Cell.IMMUNE: 3,
-            self.Cell.DEAD: 8
+            self.Cell.IMMUNE: 1,
+            self.Cell.DEAD: 1
         }
         return speeds.get(state, 1)
 
