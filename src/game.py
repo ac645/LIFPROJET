@@ -194,9 +194,10 @@ class Game:
                         case pygame.K_SPACE:
                             self.pause_or_unpause()
 
+
                         case pygame.K_EQUALS if event.mod & pygame.KMOD_CTRL:
                             self.simulation_interval = max(50, self.simulation_interval - 50)
-                        case pygame.K_MINUS if event.mod & pygame.KMOD_CTRL:
+                        case pygame.K_6 if event.mod & pygame.KMOD_CTRL:
                             self.simulation_interval += 50
 
     def handle_grid_interaction(self) -> None:
