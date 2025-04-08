@@ -36,15 +36,15 @@ pip install -r requirements.txt
 
 - `pygame`
 - `pygame_widgets`
+- `pandas`
 
 ### Dépendances optionnelles
 
 - `dash`
 - `Flask`
-- `pandas`
 - `plotly`
 
-Ces dépendances sont requises pour utiliser le serveur Dash local affichant des statistiques sur la session en cours. Cell fonctionnera même si une des dépendances ci-dessus n'est pas installée.
+Ces dépendances sont requises pour utiliser le serveur Dash local affichant des statistiques sur la session en cours. Cell fonctionnera même si une des dépendances ci-dessus n'est pas installée, à condition qu'il ne soit pas lancé avec l'argument `--dash-server`.
 
 ## Lancement
 
@@ -93,6 +93,9 @@ cell/
 │  ├─ cell.py
 │  │  Encapsulation d'une cellule.
 │  │
+│  ├─ dash.py
+│  │  Gestion du serveur Dash.
+│  │
 │  ├─ cell.py
 │  │  Énumération représentant les différentes directions.
 │  │
@@ -106,7 +109,7 @@ cell/
 │  │  Définition des règles utilisées par les automates cellulaires.
 │  │
 │  ├─ statistics.py
-│  │  Calcul et export des statistiques sur la session en cours. Gestion du serveur Dash.
+│  │  Calcul et export des statistiques sur la session en cours.
 │  │
 │  └─ veins.py
 │     Implémentation de la génération procédurale des veines.

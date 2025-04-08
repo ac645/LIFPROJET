@@ -120,12 +120,15 @@ class Game:
 
         self.running = True
 
-        # Dash initialization (if enables)
         if self.dash_server_enables:
-            from .statistics import DashServer
+            self.dash_init()
 
-            self.dash_server = DashServer(self.grid.stats, self.grid.save)
-            self.dash_server.start()
+    def dash_init(self) -> None:
+        """Dash initialization."""
+        from .dash import DashServer
+
+        self.dash_server = DashServer(self.grid.stats, self.grid.save)
+        self.dash_server.start()
 
     def pause_or_unpause(self) -> None:
         self.grid.paused = not self.grid.paused
