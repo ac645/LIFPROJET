@@ -188,7 +188,7 @@ class SurvivalOfTheEnvironment(ClassicGameOfLife):
         BaseRules.__init__(self, )
         ClassicGameOfLife.__init__(self)
 
-        self.veins = Veins(self, expand=990, divide=9, ressources=5000, nutriment_radius=self.NUTRIMENT_RADIUS)
+        self.veins = Veins(self, expand=990, divide=9, ressources=500, nutriment_radius=self.NUTRIMENT_RADIUS)
 
     @property
     def weights(self):
@@ -217,6 +217,7 @@ class SurvivalOfTheEnvironment(ClassicGameOfLife):
             return self._handle_healthy_cell(
                 current_env,
                 healthy_neighbors,
+                cancer_neighbors,
                 nutrient_neighbors,
                 vein_neighbors
             )
@@ -230,6 +231,7 @@ class SurvivalOfTheEnvironment(ClassicGameOfLife):
         elif current_state == self.Cell.IMMUNE:
             return self._handle_immune_cell(
                 current_env,
+                healthy_neighbors,
                 immune_neighbors,
                 cancer_neighbors,
                 vein_neighbors
@@ -239,16 +241,19 @@ class SurvivalOfTheEnvironment(ClassicGameOfLife):
                 current_env,
                 healthy_neighbors,
                 cancer_neighbors,
+                immune_neighbors,
                 nutrient_neighbors,
                 vein_neighbors
             )
 
-    def _handle_healthy_cell(self, env, healthy, nutrients, veins):
+    def _handle_healthy_cell(self, env, healthy, cancer, nutrients, veins):
         """Logic for healthy cells"""
         base_survival = 2 <= healthy <= 3
 
         if env == self.Env.NUTRIMENTS:
             # nutrition boost: extended survival
+            if cancer >= 2:
+                return self.Cell.DEAD
             if nutrients >= 3:
                 return self.Cell.HEALTHY
             # nutriment consumption
@@ -257,7 +262,7 @@ class SurvivalOfTheEnvironment(ClassicGameOfLife):
         elif env == self.Env.VEIN:
             # vascular propagation
             if 1 <= healthy <= 4 and veins >= 2:
-                return self.Cell.HEALTHY
+                return self.Cell.IMMUNE
             return self.Cell.DEAD
 
         else:  # empty environment
@@ -265,8 +270,8 @@ class SurvivalOfTheEnvironment(ClassicGameOfLife):
 
     def _handle_cancer_cell(self, env, cancer, immune, nutrients):
         """Logic for cancer cells"""
-        if immune >= 2:  # immune suppression
-            return self.Cell.DEAD
+        if immune >= 3:  # immune suppression
+            return self.Cell.IMMUNE
 
         if env == self.Env.VEIN:
             # vascular metastasis
@@ -277,39 +282,51 @@ class SurvivalOfTheEnvironment(ClassicGameOfLife):
 
         return self.Cell.CANCER if 1 <= cancer <= 3 else self.Cell.DEAD
 
-    def _handle_immune_cell(self, env, immune, cancer, veins):
+    def _handle_immune_cell(self, env, healthy, immune, cancer, veins):
         """Logic for immune cells"""
+        if immune >= 5:
+            return self.Cell.DEAD
         if cancer >= 2:  # anti-tumor response
             return self.Cell.IMMUNE
+        if healthy >= 5 and env == self.Env.NUTRIMENTS:
+            return self.Cell.HEALTHY
 
-        if env == self.Env.VEIN and veins >= 2:
+        if env == self.Env.VEIN and veins >= 2 and immune >= 2:
             # blood circulation
-            return self.Cell.IMMUNE
+            return self.Cell.DEAD
 
         return self.Cell.IMMUNE if immune >= 1 else self.Cell.DEAD
 
-    def _handle_dead_cell(self, env, healthy, cancer, nutrients, veins):
+    def _handle_dead_cell(self, env, healthy, cancer, immune, nutrients, veins):
         """Logic of cellular birth"""
         if env == self.Env.NUTRIMENTS:
             # tissue regeneration
+            if immune >= 3:
+                return self.Cell.IMMUNE
+            if cancer >= 2:
+                return self.Cell.CANCER
             if 2 <= healthy <= 4:
                 return self.Cell.HEALTHY
+            if healthy >= 6:
+                return self.Cell.CANCER
             if nutrients >= 3:
-                return random.choice([self.Cell.HEALTHY, self.Cell.IMMUNE])
+                return random.choices([self.Cell.HEALTHY, self.Cell.IMMUNE, self.Cell.CANCER],
+                                     weights=[85, 15, 1]
+                                     )[0]
 
         elif env == self.Env.VEIN:
             # vascular colonization
             if cancer >= 2 and veins >= 1:
                 return self.Cell.CANCER
-            if healthy >= 3:
-                return self.Cell.HEALTHY
+            if healthy >= 5:
+                return self.Cell.IMMUNE
 
         # random birth
-        if random.randint(1, 100) == 1 :
+        """if random.randint(1, 100) == 1:
             return random.choices(
                 [self.Cell.HEALTHY, self.Cell.CANCER, self.Cell.IMMUNE],
                 weights=[1, 1, 1]
-            )[0]
+            )[0]"""
 
         return self.Cell.DEAD
 
@@ -328,8 +345,8 @@ class SurvivalOfTheEnvironment(ClassicGameOfLife):
         speeds = {
             self.Cell.HEALTHY: 3,
             self.Cell.CANCER: 1,
-            self.Cell.IMMUNE: 2,
-            self.Cell.DEAD: 1
+            self.Cell.IMMUNE: 3,
+            self.Cell.DEAD: 8
         }
         return speeds.get(state, 1)
 
