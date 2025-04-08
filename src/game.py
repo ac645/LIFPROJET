@@ -161,13 +161,14 @@ class Game:
                 case pygame.MOUSEBUTTONUP if event.button == 3:
                     self.dragging = False
 
-                # Zoom handling.
                 case pygame.MOUSEMOTION if self.dragging:
                     dx = (event.pos[0] - self.last_mouse_pos[0]) / self.cell_size
                     dy = (event.pos[1] - self.last_mouse_pos[1]) / self.cell_size
                     self.camera_x -= dx
                     self.camera_y -= dy
                     self.last_mouse_pos = event.pos
+
+                # Zoom handling.
                 case pygame.MOUSEWHEEL:
                     old_zoom = self.zoom
                     self.zoom = max(0.5, min(2.0, self.zoom + event.y * 0.1))

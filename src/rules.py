@@ -86,10 +86,6 @@ class GameOfLife(BaseRules):
         self.survival = survival
         self.birth = birth
 
-    @property
-    def default_cell(self):
-        return self.Cell.DEAD
-
     def spawn_healthy(self, positions: Iterable[Position]) -> Grid:
         return {position: Cell(*position, self.Cell.HEALTHY, self.Env.EMPTY)
                     for position in positions}
@@ -119,9 +115,6 @@ class GameOfLife(BaseRules):
 
     def on_left_click(self):
         return self.Cell.HEALTHY
-
-    def on_right_click(self):
-        return self.Cell.DEAD
 
     def colorize_cell(self, state, hover):
         match (state, hover):
@@ -189,6 +182,9 @@ class SurvivalOfTheEnvironment(ClassicGameOfLife):
         ClassicGameOfLife.__init__(self)
 
         self.veins = Veins(self, expand=990, divide=9, ressources=500, nutriment_radius=self.NUTRIMENT_RADIUS)
+
+    def on_left_click(self):
+        return self.Cell.HEALTHY
 
     @property
     def weights(self):
