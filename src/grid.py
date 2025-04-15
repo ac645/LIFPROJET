@@ -8,6 +8,7 @@ from .direction import Direction
 from .statistics import SaveManager, StatisticsManager
 from .types import Neighbours, Position, Rules
 
+MAX_NUMBER_CELLS = 7000
 
 def generate_suitable_filename(base_fname: str):
     """Generate a filename that is a variation of given name."""
@@ -85,11 +86,12 @@ class Grid:
         new_state = self.rules.apply_rules(current_cell, self.get_neighbourhood(*coord))
         new_speed = self.rules.get_speed(new_state)
 
-        if not (self.rules.is_cell_empty(current_cell.state) and self.rules.is_env_empty(current_cell.environment_state)):
+        if (len(self.rules.Env) == 1) or not (self.rules.is_cell_empty(current_cell.state) and self.rules.is_env_empty(current_cell.environment_state)):
             new_cell = Cell(*coord, new_state, current_cell.environment_state)
             new_cell.speed = new_speed
             new_cell.last_updated_cycle = self.cycle
-            next_state[coord] = new_cell
+            if (coord in next_state) or (len(next_state) < MAX_NUMBER_CELLS):
+                next_state[coord] = new_cell
 
     def compute_cells(self) -> Generator[Position, None, None]:
         """Returns a generator containing all cell position to update."""

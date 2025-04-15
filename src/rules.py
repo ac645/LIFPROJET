@@ -82,6 +82,9 @@ class GameOfLife(BaseRules):
         DEAD = 0
         HEALTHY = 1
 
+    class Env(Enum):
+        EMPTY = 0
+
     def __init__(self, *, survival: tuple[int, ...], birth: tuple[int, ...]):
         self.survival = survival
         self.birth = birth
@@ -126,11 +129,13 @@ class GameOfLife(BaseRules):
                 return (200, 200, 200)
             case (self.Cell.DEAD, False):
                 return (255, 255, 255)
+            
+    def colorize_env(self, _, hover):
+        return (255,255,255)
 
-    def apply_rules(self, current_state, neighbours):
+    def apply_rules(self, current_cell, neighbours):
         alive_count = count(self.Cell.HEALTHY, neighbours)
-
-        if current_state == self.Cell.HEALTHY:
+        if current_cell.state == self.Cell.HEALTHY:
             return (self.Cell.HEALTHY
                     if alive_count in self.survival
                     else self.Cell.DEAD)
@@ -141,6 +146,7 @@ class GameOfLife(BaseRules):
 
 
 class ClassicGameOfLife(GameOfLife):
+
     name = "Jeu de la vie"
 
     def __init__(self):
