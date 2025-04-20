@@ -1,6 +1,6 @@
 # Cell
 
-![Screenshot](assets/screenshot.png)
+![Screenshot](assets/projet.gif)
 
 Cell est un logiciel de visualisation d'automate cellulaire.
 
