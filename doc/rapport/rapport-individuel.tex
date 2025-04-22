@@ -1,0 +1,73 @@
+\documentclass[11pt]{article}
+\usepackage[french]{babel}
+\usepackage[top=2cm, bottom=2cm, left=2cm, right=2cm]{geometry}
+
+\usepackage{graphicx}
+
+\graphicspath{{./img/}}
+
+\title{\textbf{Projet Cell\\Rapport individuel --- LIFPROJET\\Utilisation du multithreading en Python}}
+\author{ARNOUTS Timéo\\Encadré par Sabine Peres\\et en équipe avec Adrien CRISEO\\et Safwan BEN ALI}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+
+Pour visualiser le développement d'un automate cellulaire, il est nécessaire d'actualiser l'état de toutes les cellules composant la grille à chaque cycle.
+Dans l'optique d'accélérer les performances de notre logiciel, nous avons choisi de paralléliser cette phase de mise-à-jour de la grille.
+Le processus de mise-à-jour de la grille se déroule dans la méthode \texttt{update} de la classe \texttt{Grid} représentant notre grille.
+Nous présenterons des bouts de code extrait de cette méthode montrant comment nous résolûmes ce problème à différents stades du projet.
+
+\section{Résolution}
+
+\subsection{Solution initiale}
+
+La solution initiale était plutôt simple.
+On initialise une queue et un dictionnaire vide.
+On lance ensuite $n$\footnote{$n$ est ici égal à \texttt{os.sched\_getaffinity(0)}, qui indique le nombre de cœurs autorisés à être utilisés simultanément par le processus courant. Ce nombre varie en fonction des capacités de votre machine.}
+\textit{threads} systèmes exécutants chacun la fonction \texttt{next\_state}.
+Cette dernière effectue sans cesse la même tâche : piocher les coordonnées d'une cellule présente dans la grille, lui faire changer d'état et enfin la ranger dans le nouveau dictionnaire représentant l'état suivant.
+La tâche est ensuite marquée comme terminée.
+Pour commencer à faire travailler nos \textit{threads}, il suffit de remplir notre queue de toutes les coordonnées des cellules à calculer.
+La ligne \texttt{coord\_queue.join()} permet de bloquer jusqu'à ce que tous les objets contenus dans la file aient été traités.
+
+\begin{figure}[h]
+  \includegraphics[width=\linewidth]{solution-initiale.png}
+  \caption{Implémentation initiale de la méthode \texttt{update}}
+\end{figure}
+
+\subsubsection{Résultats}
+
+Malheureusement, la parallélisation de ce calcul n'a pas produit l'effet escompté.
+En effet, le nombre d'images par seconde de notre logiciel n'a pas augmenté sur nos machines.
+Pire, les performances se sont dégradées par rapport à la version précédente utilisant une version séquentielle de cet algorithme qui ne requiert qu'un seul \textit{thread}.
+Pour contrer temporairement le problème, nous avons ajouté un argument de ligne de commande pour désactiver le \textit{multithreading}.
+
+\subsection{Solution finale}
+
+Après s'être renseigné sur le fonctionnement du \textit{multithreading}, nous nous sommes aperçus que l'utilisation de \textit{threads} n'était pas adapté dans notre cas.
+En effet, notre code ne fait pas intensivement d'opération IO ; nous sommes essentiellement limités par la vitesse à laquelle le processeur calcule l'état des nouvelles cellules.
+Une autre approche est possible : celle du multi-processus.
+Au lieu de lancer parallèlement plusieurs \textit{threads} dans le même processus, nous créons plusieurs processus distincts.
+Ainsi, chaque processus pourra s'exécuter indépendament sur un cœur du processeur.
+Un processus porte aussi le nom plus courant de \textit{green-threads} en anglais.
+
+\begin{figure}[h]
+  \includegraphics[width=\linewidth]{solution-finale.png}
+  \caption{Implémentation finale de la méthode \texttt{update}}
+\end{figure}
+
+On peut remarquer que cette nouvelle implémentation est très similaire à la première.
+Nous remplissons toujours notre queue (ligne 13-14), lançons plusieurs processus à la fois (10) exécutant notre fonction \textit{worker} (ligne 16).
+Puis nous attendons la complétion de tous les processus lancés (ligne 20-22) avant de retourner le nouveau dictionnaire de cellule (ligne 24).
+
+Nous utilisons ici \textit{asyncio} qui permet de tirer parti du multi-processus à la place de la bibliothèque \texttt{multithreading}. Ce choix explique la présence des mots-clefs \textit{async}/\textit{await} qui sont essentiellement des primitives de haut-niveau pour la programmation multi-processus.
+
+\subsubsection{Résultats}
+
+L'implémentation de cette nouvelle approche a finalement permis d'augmenter significativement le nombre d'images par seconde de ~30\%
+
+\end{document}
