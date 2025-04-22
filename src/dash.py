@@ -4,7 +4,11 @@ import flask
 import pandas
 import plotly.express as px
 import plotly.graph_objects as go
-
+import base64
+import io
+import zipfile
+import multiprocessing
+from .statistics import StatisticsManager, SaveManager
 
 class DashApp:
     """Dash application for visualization."""
@@ -36,7 +40,7 @@ class DashApp:
             ),
             dcc.Upload(
                 id='upload-json',
-                children=html.Div(['Drag and drop or ', html.A('select a CSV file')]),
+                children=html.Div(['Drag and drop or ', html.A('select a JSON file')]),
                 style=upload_style
             ),
             dcc.Graph(id='pie-chart'),

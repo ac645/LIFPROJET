@@ -465,3 +465,7 @@ class SquidGame(BaseRules):
                 return 3
             case _:
                 return 1
+            
+    @property
+    def has_environment(self) -> bool:
+        return True

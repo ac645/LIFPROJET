@@ -168,7 +168,7 @@ class Grid:
         end_y = int(camera_y + rows)
 
         # check if the grid is completely blank
-        is_grid_vierge = not self.cells and (
+        is_blank_grid = not self.cells and (
             not self.rules.has_environment or 
             all(self.rules.is_env_empty(cell.environment_state) 
             for cell in self.cells.values())
@@ -176,7 +176,7 @@ class Grid:
 
         for y in range(start_y, end_y):
             for x in range(start_x, end_x):
-                if is_grid_vierge:
+                if is_blank_grid:
                     # complete random generation
                     env_state = (
                         random.choice([

@@ -1,10 +1,12 @@
-# Cell
+# 🦠 Cell - Visualisateur d'automates cellulaires
 
-![Screenshot](assets/projet.gif)
+![Demo](assets/projet.gif)
 
-Cell est un logiciel de visualisation d'automate cellulaire.
+**Cell** est un logiciel de visualisation d'**automate cellulaire**.
 
-## Fonctionnalités
+---
+
+## ✨ Fonctionnalités
 
 - Possibilité de mettre la simulation en pause, d'avancer d'une seule étape à la fois, de nettoyer la grille ou de la peupler aléatoirement.
 - Modification par l'utilisateur de la grille en pleine simulation
@@ -26,61 +28,69 @@ Cell est un logiciel de visualisation d'automate cellulaire.
 - Visualisation de statistiques sur la session en cours via le serveur Dash local
 - Export des données de session (format CSV ou JSON)
 
-## Installation
+---
+
+## 🛠️ Installation
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### Dépendances
-
+### Dépendances principales
 - `pygame`
 - `pygame_widgets`
 - `pandas`
 
 ### Dépendances optionnelles
-
 - `dash`
 - `Flask`
 - `plotly`
 
-Ces dépendances sont requises pour utiliser le serveur Dash local affichant des statistiques sur la session en cours. Cell fonctionnera même si une des dépendances ci-dessus n'est pas installée, à condition qu'il ne soit pas lancé avec l'argument `--dash-server`.
+ℹ️ Ces dépendances sont requises pour utiliser le **serveur Dash** local affichant des statistiques sur la session en cours. Cell fonctionnera même si une des dépendances ci-dessus n'est pas installée, à condition qu'il ne soit pas lancé avec l'argument `--dash-server`.
 
-## Lancement
+---
+
+## 🚀 Lancement
 
 ```bash
 python main.py
 ```
 
-### Arguments CLI
+### ⚙️ Options en ligne de commande
 
-- `-h`, `--help`: affichage de l'aide
-- `--debug`: activation du mode debug
-- `--dash-server`: lancement du serveur local Dash
-- `--no-threading`: désactivation du multiprocessing
-- `-r`, `--rules {GAME_OF_LIFE,HIGH_LIFE,DAY_AND_NIGHT,SURVIVAL,SQUID_GAME}`: choix des règles pour la simulation
+| Argument | Description |
+|----------|-------------|
+| `-h`, `--help` | Affiche l’aide |
+| `--debug` | Active le mode débogage |
+| `--dash-server` | Lance le serveur local Dash |
+| `--no-threading` | Désactive le multiprocessing |
+| `-r`, `--rules` | Règles disponibles : `GAME_OF_LIFE`, `HIGH_LIFE`, `DAY_AND_NIGHT`, `SURVIVAL`, `SQUID_GAME` |
 
-## Manuel
+---
 
-### Boutons
+## 📚 Manuel utilisateur
 
-- ⏸️/▶️ : mettre en pause la simulation
-- ⏭️ : avancer la simulation d'une étape à la fois
-- 🧽 : nettoyer la grille
-- 🎥 : appuyer pour commencer l'enregistrement de la session, le bouton s'affiche alors en vert. Rappuyer pour arrêter la simulation. Un fichier  sera exporté dans le dossier de travail courant (CWD).
-- 🎲 : peupler la grille aléatoirement
+### 🧩 Boutons
 
-### Touches
+- ⏸️ / ▶️ : Pause / Lecture
+- ⏭️ : Avancer d’une étape
+- 🧽 : Nettoyer la grille
+- 🎥 : Enregistrement (clic pour démarrer / arrêter)
+- 🎲 : Peuplement aléatoire
 
-- `Clic gauche` : ajout d'une cellule à l'endroit pointé par la souris.
-- `Clic droite` : suppression d'une cellule à l'endroit pointé par la souris.
-- `Flèche haut/bas/gauche/droite` et `Cliquer déposer` : déplacement sur la grille.
-- `Molette` : gestion du zoom.
-- `D` et `Espace` : affichage des informations de débogage.
-- `Ctrl + =` : accélération de la vitesse de la simulation
-- `Ctrl + -` : diminution de la vitesse de la simulation
+### ⌨️ Commandes clavier / souris
 
-## Organisation du code
+- `Clic gauche` : ajouter cellule
+- `Clic droit` : supprimer cellule
+- `Flèches` ou `clic & glisser` : déplacer la grille
+- `Molette` : zoom
+- `D` : afficher debug
+- `Espace` : mettre en pause / reprendre 
+- `Ctrl + =` / `Ctrl + -` : accélérer / ralentir
+
+---
+
+## 🧬 Structure du projet
 
 ```diagramme ASCII
 cell/
@@ -117,7 +127,10 @@ cell/
 └─ README.md
 ```
 
-## Répartition du travail
+
+---
+
+## 📆 Suivi de développement
 
 ### Avancement des tâches par semaine
 8: semaine du 17 mars
@@ -151,3 +164,12 @@ cell/
 | Support environnement                                    |        |   X    |       |
 | Multiprocessing du calcul des cellules                   |        |        |   X   |
 | Interface en ligne de commande                           |        |        |   X   |
+
+---
+
+## 👥 Auteurs
+
+Projet réalisé par :
+- **Adrien CRISEO**
+- **Timéo ARNOUTS**
+- **Safwan BEN ALI**
