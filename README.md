@@ -133,21 +133,21 @@ cell/
 ## 📆 Suivi de développement
 
 ### Avancement des tâches par semaine
-8: semaine du 17 mars
 
 | Tâche/Semaine                                            | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10| 11| 12| 13|
 |----------------------------------------------------------|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Gestion basique de la grille                             | X |   |   |   |   |   |   |   |   |   |   |   |   |
+| Gestion de la grille                                     | X |   |   |   |   |   |   |   |   |   |   |   |   |
 | Amélioration de l'interface graphique                    | X |   | X |   | X |   | X |   |   |   |   |   |   |
 | Pouvoir utiliser la souris pour interagir avec la grille |   | X |   |   |   |   |   |   |   |   |   |   |   |
-| Export CSV/JSON                                          |   | X | X |   |   |   |   |   |   |   |   |   |   |
+| Export CSV/JSON                                          |   | X | X |   |   |   |   |   |   |   | X | X |   |
 | Ajout de boutons pour interagir (pause, aléatoire, etc)  |   | X | X |   |   |   |   |   |   |   |   |   |   |
-| Correction de bugs                                       |   | X | X |   |   |   |   | X | X | X |   |   |   |
-| Amélioration de la propreté du code                      |   | X | X |   |   |   | X |   |   |   |   |   |   |
-| Support de règles arbitraires                            |   |   | X |   |   |   |   | X |   |   |   |   |   |
-| Support environnement                                    |   |   | X | X |   |   |   |   |   |   |   |   |   |
+| Correction de bugs                                       |   | X | X |   |   |   |   | X | X | X | X |   | X |
+| Amélioration de la propreté du code                      |   | X | X |   |   |   | X |   |   |   |   | X | X |
+| Support de règles arbitraires                            |   |   | X |   |   |   |   | X |   |   |   | X |   |
+| Support environnement                                    |   |   | X | X |   |   |   |   |   |   | X |   |   |
 | Multiprocessing du calcul des cellules                   |   |   | X |   | X |   | X |   |   | X |   |   |   |
 | Interface en ligne de commande                           |   |   |   |   |   |   | X |   |   |   |   |   |   |
+| Packaging                                                |   |   |   |   |   |   | X |   |   |   |   |   | X |
 
 ### Répartition des tâches
 
