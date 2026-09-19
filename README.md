@@ -1,4 +1,4 @@
-# 🦠 Cell - Visualisateur d'automates cellulaires
+# 🦠 Cell - Visualiseur d'automates cellulaires
 
 ![Demo](assets/projet.gif)
 
