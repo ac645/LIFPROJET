@@ -1,9 +1,6 @@
-# 🦠 Cell - Simulateur d’interactions biologiques inter-cellulaires basé sur un système
-d’automates
+# 🦠 Cell - Simulateur d’interactions biologiques inter-cellulaires basé sur un système d’automates
 
 ![Demo](assets/projet.gif)
-
-**Cell** est un logiciel de visualisation d'**automate cellulaire**.
 
 ---
 
