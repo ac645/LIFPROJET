@@ -1,4 +1,5 @@
-# 🦠 Cell - Visualiseur d'automates cellulaires
+# 🦠 Cell - Simulateur d’interactions biologiques inter-cellulaires basé sur un système
+d’automates
 
 ![Demo](assets/projet.gif)
 
